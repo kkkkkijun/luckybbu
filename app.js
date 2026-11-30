@@ -6162,6 +6162,7 @@ datesSorted().forEach(function (d) {
       BL_SWITCH.map(function (key) { return '<option value="' + key + '"' + (key === e.kind ? ' selected' : '') + '>' + BL_KINDS[key].label + '</option>'; }).join('') + '</select>' : blChip(k);
     return '<form class="bl-form" data-bl-form="' + id + '" data-kind="' + e.kind + '">' +
       '<div class="bl-form__row">' + kindSel +
+      '<label class="visually-hidden" for="bl-date-' + id + '">날짜</label><input type="date" id="bl-date-' + id + '" name="date" value="' + isoOf(d) + '" max="' + todayStamp() + '">' +
       '<label class="visually-hidden" for="bl-time-' + id + '">시각</label><input type="time" id="bl-time-' + id + '" name="time" value="' + p(d.getHours()) + ':' + p(d.getMinutes()) + '"></div>' +
       (k.quick.length ? '<div class="bl-quick">' + k.quick.map(function (q) { return '<button type="button" class="bt-chip" data-action="bl-quick" data-val="' + q + '">' + q + '</button>'; }).join('') + '</div>' : '') +
       (e.kind === 'sleep' || e.kind === 'wake' || k.plain ? '' : '<label class="visually-hidden" for="bl-detail-' + id + '">내용</label><input type="text" id="bl-detail-' + id + '" name="detail" maxlength="100" placeholder="' + escapeHtml(k.ph) + '" value="' + escapeHtml(blDetail(e)) + '" data-focus-key="bl-detail:' + id + '" autocomplete="off" enterkeyhint="done">') +
@@ -6179,13 +6180,19 @@ datesSorted().forEach(function (d) {
     var tabs = '<div class="done-tabs bl-tabs" role="tablist" aria-label="육아 일지 보기">' +
       [['log', '기록', 'pen'], ['pattern', '패턴 그래프', 'chart']].map(function (o) { var on = tab === o[0]; return '<button type="button" role="tab" class="done-tab' + (on ? ' is-active' : '') + '" data-action="bl-tab" data-tab="' + o[0] + '" data-focus-key="bl-tab:' + o[0] + '" aria-selected="' + on + '">' + svgIcon(o[2], 16) + o[1] + '</button>'; }).join('') + '</div>';
     var btn = function (kind, extra, label) { var k = BL_KINDS[kind]; return '<button type="button" class="bl-btn bl-btn--' + k.chip + (extra || '') + '" data-action="bl-log" data-kind="' + kind + '"><i aria-hidden="true">' + svgIcon(k.icon, 26) + '</i>' + (label || k.label) + '</button>'; };
-    var buttons = '<div class="bl-btns">' + BL_BUTTONS.map(function (kind) { return kind === 'sleep' && sp.sleeping ? btn('wake', ' is-on', '깼어요') : btn(kind); }).join('') + '</div>';
+    var day = logDay(), today = todayStamp(), isToday = day === today;
+    // 지난 날을 보고 있으면 버튼이 그날로 기록한다. 수면 버튼은 그날 아직 안 깬 수면이 있으면 '깼어요'
+    var openSleep = isToday ? sp.sleeping : null;
+    if (!isToday) state.babyLog.forEach(function (e) { if (e.kind === 'sleep' && dayKey(e.t) === day && !sp.endOf[e.id] && (!openSleep || e.t > openSleep.t)) openSleep = e; });
+    var buttons = '<div class="bl-btns">' + BL_BUTTONS.map(function (kind) { return kind === 'sleep' && openSleep ? btn('wake', ' is-on', '깼어요') : btn(kind); }).join('') + '</div>';
+    var past = isToday ? '' : '<div class="bl-past">' + svgIcon('calendar', 16) + '<span><b>' + shortDate(day) + '</b>에 기록해요 · 버튼을 누르면 시각을 바로 정해요</span><button type="button" class="link-btn" data-action="bl-today">오늘로</button></div>';
     var guide = '<button type="button" class="bl-guide-btn" data-action="bl-guide-open"><b>📲 앱 안 열고 기록하기</b><span>아이폰 홈 화면·잠금 화면 위젯 설정</span></button>';
     if (tab === 'pattern') { $('#babylog-body').innerHTML = hero + tabs + blPatternHtml(sp); return; }
-    var day = logDay(), isToday = day === todayStamp();
-    var nav = '<div class="bl-day"><button type="button" class="bl-day__nav" data-action="bl-day" data-d="-1" aria-label="이전 날">‹</button><b>' + shortDate(day) + (isToday ? ' · 오늘' : '') + (ageText(day) ? ' <small>' + ageText(day) + '</small>' : '') + '</b>' +
+    var nav = '<div class="bl-day"><button type="button" class="bl-day__nav" data-action="bl-day" data-d="-1" aria-label="이전 날">‹</button>' +
+      '<label class="bl-day__pick"><b>' + svgIcon('calendar', 15) + ' ' + shortDate(day) + (isToday ? ' · 오늘' : '') + (ageText(day) ? ' <small>' + ageText(day) + '</small>' : '') + '</b>' +
+      '<input type="date" data-bl-pick value="' + day + '" max="' + today + '" aria-label="기록할 날짜 고르기 (지금 ' + shortDate(day) + ')"></label>' +
       '<button type="button" class="bl-day__nav" data-action="bl-day" data-d="1" aria-label="다음 날"' + (isToday ? ' disabled' : '') + '>›</button></div>';
-    var items = state.babyLog.filter(function (e) { return dayKey(e.t) === day && !(e.kind === 'wake' && sp.pairedWake[e.id]); }).sort(function (a, b) { return b.t - a.t; });
+    var items = state.babyLog.filter(function (e) { return dayKey(e.t) === day && !(e.kind === 'wake' && sp.pairedWake[e.id] && ui.blEdit !== e.id); }).sort(function (a, b) { return b.t - a.t; });
     var selecting = !!ui.blSelect && items.length > 0;
     if (!items.length) ui.blSelect = false;
     var selN = 0; items.forEach(function (e) { if (ui.blSel[e.id]) selN++; });
@@ -6202,8 +6209,8 @@ datesSorted().forEach(function (d) {
       if (selecting) return '<li class="bl-li"><label class="bl-row bl-row--sel' + (ui.blSel[e.id] ? ' is-checked' : '') + '"><input type="checkbox" data-bl-sel="' + escapeHtml(e.id) + '"' + (ui.blSel[e.id] ? ' checked' : '') + ' aria-label="' + escapeHtml(k.label + ' ' + timeStampOf(new Date(e.t))) + ' 선택">' + inner + '</label></li>';
       if (ui.blEdit === e.id) return '<li class="bl-li is-editing">' + blEditFormHtml(e) + '</li>';
       return '<li class="bl-li"><button type="button" class="bl-row" data-action="bl-edit" data-id="' + escapeHtml(e.id) + '" data-focus-key="bl-row:' + escapeHtml(e.id) + '">' + inner + '</button></li>';
-    }).join('') + '</ul>' : '<div class="card bl-empty mut">' + (isToday ? '위 버튼을 누르면 지금 시각으로 바로 기록돼요.' : '이날은 기록이 없어요.') + '</div>';
-    $('#babylog-body').innerHTML = hero + tabs + buttons + nav + selbar + list + guide;
+    }).join('') + '</ul>' : '<div class="card bl-empty mut">' + (isToday ? '위 버튼을 누르면 지금 시각으로 바로 기록돼요.' : '이날은 기록이 없어요. 위 버튼으로 이날 기록을 넣을 수 있어요.') + '</div>';
+    $('#babylog-body').innerHTML = hero + tabs + nav + past + buttons + selbar + list + guide;
   }
 
   /* ---------- 육아 일지: 패턴 그래프 (일간 · 주간 · 월간) ---------- */
@@ -6335,9 +6342,25 @@ datesSorted().forEach(function (d) {
     showToast('기록 ' + shown + '개를 삭제했어요.', function () { gone.forEach(function (x) { state.babyLog.push(x); }); commit(); showToast('삭제를 취소했어요.'); });
   }
   function blLog(kind) {
+    var k = BL_KINDS[kind];
+    // 지난 날을 보고 있으면 그날의 지금 시각으로 넣고, 바로 시각을 고칠 수 있게 편집을 연다
+    if (ui.logDay && ui.logDay < todayStamp()) {
+      var day = ui.logDay, now = new Date(), d = dateOf(day);
+      d.setHours(now.getHours(), now.getMinutes(), 0, 0);
+      var t = d.getTime();
+      if (kind === 'wake') { var sp = sleepPairs(), lastSleep = null; state.babyLog.forEach(function (x) { if (x.kind === 'sleep' && dayKey(x.t) === day && !sp.endOf[x.id] && (!lastSleep || x.t > lastSleep.t)) lastSleep = x; }); if (lastSleep && t <= lastSleep.t) t = lastSleep.t + 60 * 60000; }
+      var pe = { id: uid(), kind: kind, t: t, who: myName(), detail: '' };
+      state.babyLog.push(pe);
+      ui.blEdit = pe.id;
+      commit(); act('babylog', k.label + ' ' + shortDate(day) + ' ' + timeStampOf(new Date(pe.t)));
+      var tf = document.getElementById('bl-time-' + pe.id); if (tf) tf.focus();
+      showToast(shortDate(day) + ' ' + (kind === 'wake' ? '깼어요' : k.label) + ' 기록 · 시각을 맞추고 저장하세요', function () {
+        state.babyLog = state.babyLog.filter(function (x) { return x.id !== pe.id; }); if (ui.blEdit === pe.id) ui.blEdit = null; commit(); showToast('기록을 취소했어요.');
+      });
+      return;
+    }
     var e = { id: uid(), kind: kind, t: Date.now(), who: myName(), detail: '' };
     state.babyLog.push(e);
-    var k = BL_KINDS[kind];
     if (ui.logDay && ui.logDay !== todayStamp()) ui.logDay = '';
     if (kind === 'memo') ui.blEdit = e.id;
     commit(); act('babylog', k.label + ' ' + timeStampOf(new Date(e.t)));
@@ -6351,11 +6374,21 @@ datesSorted().forEach(function (d) {
     var id = form.dataset.blForm, e = null;
     for (var i = 0; i < state.babyLog.length; i++) if (state.babyLog[i].id === id) e = state.babyLog[i];
     if (!e) { ui.blEdit = null; render(); return; }
-    var tm = form.elements.time.value;
-    if (/^\d{2}:\d{2}$/.test(tm)) { var d = new Date(e.t); d.setHours(parseInt(tm.slice(0, 2), 10), parseInt(tm.slice(3), 10), 0, 0); e.t = d.getTime(); }
+    var tm = form.elements.time.value, dt = form.elements.date ? form.elements.date.value : '';
+    var d = /^\d{4}-\d{2}-\d{2}$/.test(dt) ? dateOf(dt) : new Date(e.t);
+    if (/^\d{2}:\d{2}$/.test(tm)) d.setHours(parseInt(tm.slice(0, 2), 10), parseInt(tm.slice(3), 10), 0, 0);
+    else { var o = new Date(e.t); d.setHours(o.getHours(), o.getMinutes(), 0, 0); }
+    if (d.getTime() > Date.now() + 60000) { showToast('아직 오지 않은 시각은 기록할 수 없어요.'); var tf = form.elements.time; if (tf) tf.focus(); return; }
+    var moved = dayKey(d.getTime()) !== dayKey(e.t);
+    // 수면을 다른 날로 옮기면 짝인 '깸'도 같은 만큼 옮긴다(수면 시간이 그대로 유지되게)
+    if (moved && e.kind === 'sleep') { var pw = sleepPairs().endOf[e.id]; if (pw) { var nt = pw.t + (d.getTime() - e.t); if (nt <= Date.now() + 60000) pw.t = nt; } }
+    e.t = d.getTime();
     if (form.elements.kind && BL_KINDS[form.elements.kind.value]) e.kind = form.elements.kind.value;
     if (form.elements.detail) e.detail = String(form.elements.detail.value || '').trim().slice(0, 100);
-    ui.blEdit = null; commit();
+    ui.blEdit = null;
+    if (moved) { var nd = dayKey(e.t); ui.logDay = nd === todayStamp() ? '' : nd; } // 다른 날로 옮겼으면 그날을 보여 준다
+    commit();
+    if (moved) showToast(shortDate(dayKey(e.t)) + ' 기록으로 옮겼어요.');
     var back = document.querySelector('[data-focus-key="bl-row:' + id + '"]'); if (back) back.focus();
   }
   // 단축어 위젯 안내
@@ -7951,6 +7984,7 @@ datesSorted().forEach(function (d) {
         var b = e.target.closest('button[data-action]'); if (!b) return;
         switch (b.dataset.action) {
           case 'bl-log': blLog(b.dataset.kind); break;
+          case 'bl-today': ui.logDay = ''; ui.blEdit = null; ui.blSel = {}; ui.blSelect = false; renderBabyLog(); break;
           case 'bl-edit': ui.blEdit = b.dataset.id; renderBabyLog(); var df = document.querySelector('[data-focus-key="bl-detail:' + b.dataset.id + '"]'); if (df) df.focus(); break;
           case 'bl-cancel': { var was = ui.blEdit; ui.blEdit = null; renderBabyLog(); var bk = document.querySelector('[data-focus-key="bl-row:' + was + '"]'); if (bk) bk.focus(); break; }
           case 'bl-quick': {
@@ -7985,6 +8019,7 @@ datesSorted().forEach(function (d) {
       blView.addEventListener('change', function (e) {
         var t = e.target;
         if (t.hasAttribute('data-bl-month')) { ui.blMonth = t.value; renderBabyLog(); var ms2 = $('#bl-month'); if (ms2) ms2.focus(); return; }
+        if (t.hasAttribute('data-bl-pick')) { var pv = t.value; if (/^\d{4}-\d{2}-\d{2}$/.test(pv)) { if (pv > todayStamp()) pv = todayStamp(); ui.logDay = pv === todayStamp() ? '' : pv; ui.blEdit = null; ui.blSel = {}; ui.blSelect = false; renderBabyLog(); } return; }
         if (t.hasAttribute('data-bl-sel')) { ui.blSel[t.dataset.blSel] = t.checked; renderBabyLog(); var again = document.querySelector('[data-bl-sel="' + t.dataset.blSel + '"]'); if (again) again.focus(); }
         else if (t.hasAttribute('data-bl-sel-all')) {
           var day = logDay(), sp = sleepPairs(), on = t.checked; ui.blSel = {};

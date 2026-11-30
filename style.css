@@ -2145,3 +2145,18 @@ body:not([data-space="calendar"]) .cal-fab { display: none; }
 .cb-inline .calc-btn { min-height: 38px; width: 40px; }
 .cb-inline .btn { flex: 0 0 auto; }
 @media (max-width: 559px) { .ledger-legend--budget { grid-template-columns: 1fr; } }
+
+/* ---------- 육아 일지: 지난 날 기록 ---------- */
+.bl-day { margin: 4px 0 10px; }
+.bl-day__pick { position: relative; display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--border); cursor: pointer; }
+.bl-day__pick b { display: inline-flex; align-items: center; gap: 5px; }
+.bl-day__pick b .ico { color: var(--muted); }
+.bl-day__pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; cursor: pointer; }
+.bl-day__pick:focus-within { outline: 3px solid var(--focus); outline-offset: 1px; }
+.bl-past { display: flex; align-items: center; gap: 8px; margin: -2px 0 10px; padding: 9px 12px; border-radius: 12px; background: var(--lav-soft); color: var(--lav-ink); font-size: 0.84rem; line-height: 1.45; }
+.bl-past .ico { flex: none; }
+.bl-past span { flex: 1 1 auto; min-width: 0; }
+.bl-past .link-btn { flex: none; color: var(--lav-ink); font-weight: 700; }
+.bl-form__row { flex-wrap: wrap; }
+.bl-form input[type="date"] { min-height: 44px; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: #fff; font: inherit; font-size: 16px; flex: 1 1 140px; min-width: 0; }
+.bl-form input[type="time"] { flex: 1 1 110px; min-width: 0; }
