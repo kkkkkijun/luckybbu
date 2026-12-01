@@ -147,6 +147,16 @@
     doc.supplies = {};
     (s.supplies || []).forEach(function (u) { var d = { name: u.name || '', open: u.open || '', pu: u.pu === 'd' ? 'd' : 'm', pn: u.pn || 1, by: u.by || '', at: u.at || 0 }; if (u.hist && u.hist.length) d.hist = u.hist.map(function (h) { return { o: h.o, r: h.r }; }); doc.supplies[u.id] = d; });
     doc.supplyWarn = typeof s.supplyWarn === 'number' ? s.supplyWarn : 7;
+    // 윤식당: 메뉴(순서) · 식단(날짜가 키) · 따로 적은 구매품목 · 분류 순서 · 살 곳
+    doc.menus = {};
+    (s.menus || []).forEach(function (m, i) { doc.menus[m.id] = { name: m.name || '', cat: m.cat || '', note: m.note || '', ing: (m.ing && m.ing.length) ? m.ing.map(function (x) { return { n: x.n, q: x.q || '' }; }) : null, order: i }; });
+    doc.meals = {};
+    (s.meals || []).forEach(function (m) { doc.meals[m.d] = { menu: m.menu || '', name: m.name || '', ing: (m.ing && m.ing.length) ? m.ing.map(function (x) { return { n: x.n, q: x.q || '', st: x.st || 'have', shop: x.shop || '' }; }) : null, by: m.by || '', at: m.at || 0 }; });
+    doc.shop = {};
+    (s.shop || []).forEach(function (x) { doc.shop[x.id] = { n: x.n || '', q: x.q || '', shop: x.shop || '', done: !!x.done, by: x.by || '', at: x.at || 0 }; });
+    doc.menuCats = (s.menuCats && s.menuCats.length) ? s.menuCats.slice() : null;
+    doc.shopStores = (s.shopStores && s.shopStores.length) ? s.shopStores.slice() : null;
+    doc.menuSeeded = !!s.menuSeeded;
     doc.anniversary = s.anniversary || '';
     doc.budget = typeof s.budget === 'number' ? s.budget : 0;
     doc.budgetFrom = s.budgetFrom && Object.keys(s.budgetFrom).length ? monthMap(s.budgetFrom) : null;
@@ -221,6 +231,12 @@
       babyLog: Object.keys(doc.babyLog || {}).map(function (id) { var e = doc.babyLog[id] || {}; return { id: id, kind: e.kind || '', t: typeof e.t === 'number' ? e.t : 0, who: e.who || '', detail: e.detail || '' }; }),
       supplies: Object.keys(doc.supplies || {}).map(function (id) { var u = doc.supplies[id] || {}; var h = u.hist ? (Array.isArray(u.hist) ? u.hist : Object.keys(u.hist).map(function (k) { return u.hist[k]; })) : []; return { id: id, name: u.name || '', open: u.open || '', pu: u.pu === 'd' ? 'd' : 'm', pn: typeof u.pn === 'number' ? u.pn : 1, by: u.by || '', at: typeof u.at === 'number' ? u.at : 0, hist: h.filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { o: x.o || '', r: x.r || '' }; }) }; }),
       supplyWarn: typeof doc.supplyWarn === 'number' ? doc.supplyWarn : 7,
+      menus: sortedEntries(doc.menus).map(function (m) { return { id: m.id, name: m.name || '', cat: m.cat || '', note: m.note || '', ing: asArr(m.ing).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { n: x.n || '', q: x.q || '' }; }) }; }),
+      menuCats: asArr(doc.menuCats).filter(function (t) { return typeof t === 'string'; }),
+      menuSeeded: doc.menuSeeded === true,
+      meals: Object.keys(doc.meals || {}).sort().map(function (d) { var m = doc.meals[d] || {}; return { d: d, menu: m.menu || '', name: m.name || '', ing: asArr(m.ing).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { n: x.n || '', q: x.q || '', st: x.st || 'have', shop: x.shop || '' }; }), by: m.by || '', at: typeof m.at === 'number' ? m.at : 0 }; }),
+      shop: Object.keys(doc.shop || {}).map(function (id) { var x = doc.shop[id] || {}; return { id: id, n: x.n || '', q: x.q || '', shop: x.shop || '', done: x.done === true, by: x.by || '', at: typeof x.at === 'number' ? x.at : 0 }; }).sort(function (a, b) { return a.at - b.at || (a.id < b.id ? -1 : 1); }),
+      shopStores: doc.shopStores ? asArr(doc.shopStores).filter(function (t) { return typeof t === 'string'; }) : undefined,
       anniversary: typeof doc.anniversary === 'string' ? doc.anniversary : '',
       budget: typeof doc.budget === 'number' ? doc.budget : 0,
       budgetFrom: monthMap(doc.budgetFrom),
@@ -250,14 +266,14 @@
     return out;
   }
   function isEmptyDoc(doc) {
-    return !doc || (!Object.keys(doc.categories || {}).length && !Object.keys(doc.items || {}).length && !Object.keys(doc.notes || {}).length && !Object.keys(doc.dates || {}).length && !Object.keys(doc.names || {}).length && !Object.keys(doc.supports || {}).length && !Object.keys(doc.memos || {}).length && !Object.keys(doc.ledger || {}).length && !Object.keys(doc.birthTasks || {}).length && !Object.keys(doc.growth || {}).length && !Object.keys(doc.babyLog || {}).length && !Object.keys(doc.vaccines || {}).length && !Object.keys(doc.careTasks || {}).length && !Object.keys(doc.events || {}).length && !Object.keys(doc.supplies || {}).length && !doc.birthDate && !doc.highlights && !doc.memo && !doc.dueDate && !doc.anniversary && !(doc.picks && (doc.picks.gpt || doc.picks.claude)));
+    return !doc || (!Object.keys(doc.categories || {}).length && !Object.keys(doc.items || {}).length && !Object.keys(doc.notes || {}).length && !Object.keys(doc.dates || {}).length && !Object.keys(doc.names || {}).length && !Object.keys(doc.supports || {}).length && !Object.keys(doc.memos || {}).length && !Object.keys(doc.ledger || {}).length && !Object.keys(doc.birthTasks || {}).length && !Object.keys(doc.growth || {}).length && !Object.keys(doc.babyLog || {}).length && !Object.keys(doc.vaccines || {}).length && !Object.keys(doc.careTasks || {}).length && !Object.keys(doc.events || {}).length && !Object.keys(doc.supplies || {}).length && !Object.keys(doc.menus || {}).length && !Object.keys(doc.meals || {}).length && !Object.keys(doc.shop || {}).length && !doc.birthDate && !doc.highlights && !doc.memo && !doc.dueDate && !doc.anniversary && !(doc.picks && (doc.picks.gpt || doc.picks.claude)));
   }
 
   // Multi-path update: only entities that changed, null for removed ones.
   function diff(prev, next) {
     var updates = {};
     prev = prev || { categories: {}, items: {}, notes: {}, highlights: '' };
-    ['categories', 'items', 'notes', 'dates', 'names', 'supports', 'memos', 'ledger', 'ledgerCats', 'ledgerFavs', 'ledgerRecs', 'ledgerInst', 'birthTasks', 'growth', 'babyLog', 'vaccines', 'careTasks', 'events', 'supplies'].forEach(function (group) {
+    ['categories', 'items', 'notes', 'dates', 'names', 'supports', 'memos', 'ledger', 'ledgerCats', 'ledgerFavs', 'ledgerRecs', 'ledgerInst', 'birthTasks', 'growth', 'babyLog', 'vaccines', 'careTasks', 'events', 'supplies', 'menus', 'meals', 'shop'].forEach(function (group) {
       var a = prev[group] || {}, b = next[group] || {};
       Object.keys(b).forEach(function (id) {
         if (!a[id] || JSON.stringify(a[id]) !== JSON.stringify(b[id])) updates[group + '/' + id] = b[id];
@@ -276,6 +292,9 @@
     if (JSON.stringify(prev.budgetFrom || null) !== JSON.stringify(next.budgetFrom || null)) updates.budgetFrom = next.budgetFrom || null;
     if (JSON.stringify(prev.budgetOnly || null) !== JSON.stringify(next.budgetOnly || null)) updates.budgetOnly = next.budgetOnly || null;
     if ((prev.supplyWarn || 7) !== (next.supplyWarn || 7)) updates.supplyWarn = next.supplyWarn || 7;
+    if (JSON.stringify(prev.menuCats || null) !== JSON.stringify(next.menuCats || null)) updates.menuCats = next.menuCats || null;
+    if (JSON.stringify(prev.shopStores || null) !== JSON.stringify(next.shopStores || null)) updates.shopStores = next.shopStores || null;
+    if (!!prev.menuSeeded !== !!next.menuSeeded) updates.menuSeeded = !!next.menuSeeded;
     if ((prev.memo || '') !== (next.memo || '')) updates.memo = next.memo || '';
     if (JSON.stringify(prev.spendTags || null) !== JSON.stringify(next.spendTags || null)) updates.spendTags = next.spendTags || null;
     if (JSON.stringify(prev.ledgerPays || null) !== JSON.stringify(next.ledgerPays || null)) updates.ledgerPays = next.ledgerPays || null;
