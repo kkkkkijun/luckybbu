@@ -2595,11 +2595,12 @@ datesSorted().forEach(function (d) {
           '<span class="mb-tile__meta">' + (cp.total ? cp.done + '/' + cp.total : '비어 있음') + '</span></button>';
       }).join('');
       html += MB_FIXED[g].map(function (f) {
-        var meta = f.desc || (f.view ? fixedTileMeta(f.view) : '준비 중');
+        var meta = f.desc || '', live = f.view ? fixedTileMeta(f.view) : '준비 중';
         return '<button type="button" class="mb-tile' + (f.view ? '' : ' is-soon') + '" data-action="' + (f.view ? 'mb-open' : 'mb-soon') + '"' + (f.view ? ' data-target="' + f.view + '"' : '') + ' data-label="' + escapeHtml(f.label) + '">' +
           '<span class="mb-tile__icon">' + svgIcon(f.icon, 28) + '</span>' +
           '<span class="mb-tile__label">' + escapeHtml(f.label) + '</span>' +
-          '<span class="mb-tile__meta">' + escapeHtml(meta) + '</span></button>';
+          '<span class="mb-tile__meta">' + escapeHtml(meta) + '</span>' +
+          (live ? '<span class="mb-tile__live">' + escapeHtml(live) + '</span>' : '') + '</button>';
       }).join('');
       grid.innerHTML = html;
     });

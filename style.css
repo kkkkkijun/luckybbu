@@ -1181,6 +1181,8 @@ body { padding-left: max(var(--gutter), env(safe-area-inset-left, 0px)); padding
 .mb-group--baby .mb-tile__icon { color: #2F6BC4; }
 .mb-tile__label { max-width: 100%; font-size: 1.02rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .mb-tile__meta { font-size: 0.8rem; color: var(--muted); min-height: 1em; font-variant-numeric: tabular-nums; }
+.mb-tile__live { margin-top: 4px; max-width: 100%; padding: 3px 10px; border-radius: 999px; background: #fff; font-size: 0.76rem; font-weight: 700; color: var(--peach-strong); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mb-group--baby .mb-tile__live { color: #2F6BC4; }
 .mb-tile.is-soon .mb-tile__icon { opacity: 0.6; }
 .mb-hint { margin: 22px 0 0; font-size: 0.78rem; color: var(--muted); text-align: center; }
 
