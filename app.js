@@ -2512,7 +2512,15 @@ datesSorted().forEach(function (d) {
     moon: '<path d="M20 14.6A8.2 8.2 0 1 1 9.4 4a6.6 6.6 0 0 0 10.6 10.6z"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
     bath: '<path d="M3 12h18v1.5a5.5 5.5 0 0 1-5.5 5.5h-7A5.5 5.5 0 0 1 3 13.5z"/><path d="M6 12V6.2A2.2 2.2 0 0 1 10 5M7 19l-1 2M17 19l1 2"/>',
-    chart: '<path d="M4 20h16M7 16.5v-5M12 16.5V6M17 16.5V9.5"/>'
+    chart: '<path d="M4 20h16M7 16.5v-5M12 16.5V6M17 16.5V9.5"/>',
+    heartPulse: '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/><path d="M3.2 12h6.3l.5-1 2 4.5 2-7 1.5 3.5h5.3"/>',
+    babyFace: '<path d="M9 12h.01M15 12h.01"/><path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/><path d="M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/>',
+    clipList: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/>',
+    landmark: '<path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7"/><path d="M11.1 2.2a2 2 0 0 1 1.8 0l7.9 3.8c.5.2.3 1-.2 1H3.5c-.5 0-.7-.8-.2-1z"/>',
+    bookOpen: '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+    chartUp: '<path d="M12 16v5M16 14v7M20 10v11M4 18v3M8 14v7"/><path d="M22 3l-8.6 8.6a.5.5 0 0 1-.7 0L9.4 8.4a.5.5 0 0 0-.7 0L2 15"/>',
+    syringe2: '<path d="M18 2l4 4M17 7l3-3M14 4l6 6M9 11l4 4M5 19l-3 3"/><path d="M19 9L8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5"/>',
+    cube: '<path d="M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7z"/><path d="M3.3 7L12 12l8.7-5M12 22V12"/>'
   };
   function svgIcon(name, size) {
     var s = size || 24;
@@ -2531,16 +2539,17 @@ datesSorted().forEach(function (d) {
     for (var i = 0; i < CAT_ICON_RULES.length; i++) if (CAT_ICON_RULES[i][0].test(cat.name)) return CAT_ICON_RULES[i][1];
     return EMOJI_ICON[cat.icon] || 'bag';
   }
+  // 홈 타일 아래 한 줄은 그 기능이 무엇인지 알려 주는 고정 설명
   var MB_FIXED = {
     birth: [
-      { label: '산부인과 일지', icon: 'clinic', view: 'notes' },
-      { label: '정부 지원', icon: 'gov', view: 'supports' }
+      { label: '진료 기록', icon: 'clipList', view: 'notes', desc: '병원 진료 및 검사' },
+      { label: '출산·육아 지원', icon: 'landmark', view: 'supports', desc: '지원금 및 혜택' }
     ],
     baby: [
-      { label: '예방접종', icon: 'syringe', view: 'vaccine' },
-      { label: '성장 기록', icon: 'growth', view: 'growth' },
-      { label: '육아 일지', icon: 'book', view: 'babylog' },
-      { label: '용품 관리', icon: 'shelf', view: 'supplies' }
+      { label: '육아일지', icon: 'bookOpen', view: 'babylog', desc: '수유·수면·기저귀' },
+      { label: '성장기록', icon: 'chartUp', view: 'growth', desc: '키·몸무게' },
+      { label: '예방접종', icon: 'syringe2', view: 'vaccine', desc: '접종 일정 관리' },
+      { label: '용품관리', icon: 'cube', view: 'supplies', desc: '구매·보유 관리' }
     ]
   };
   function fixedTileMeta(view) {
@@ -2586,7 +2595,7 @@ datesSorted().forEach(function (d) {
           '<span class="mb-tile__meta">' + (cp.total ? cp.done + '/' + cp.total : '비어 있음') + '</span></button>';
       }).join('');
       html += MB_FIXED[g].map(function (f) {
-        var meta = f.view ? fixedTileMeta(f.view) : '준비 중';
+        var meta = f.desc || (f.view ? fixedTileMeta(f.view) : '준비 중');
         return '<button type="button" class="mb-tile' + (f.view ? '' : ' is-soon') + '" data-action="' + (f.view ? 'mb-open' : 'mb-soon') + '"' + (f.view ? ' data-target="' + f.view + '"' : '') + ' data-label="' + escapeHtml(f.label) + '">' +
           '<span class="mb-tile__icon">' + svgIcon(f.icon, 28) + '</span>' +
           '<span class="mb-tile__label">' + escapeHtml(f.label) + '</span>' +

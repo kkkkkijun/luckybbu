@@ -1161,24 +1161,26 @@ body { padding-left: max(var(--gutter), env(safe-area-inset-left, 0px)); padding
 .portal__settings { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); font: inherit; font-size: 0.85rem; color: var(--muted); cursor: pointer; }
 .portal__sync { max-width: none; }
 
-/* ---------- 이도로그 홈: 출산 · 육아 ---------- */
-.mb-group { margin-top: 18px; }
-.mb-group__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
-.mb-group__title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.05rem; }
-.mb-group__title::before { content: ''; width: 4px; height: 16px; border-radius: 2px; background: #FFA48C; }
-.mb-group--baby .mb-group__title::before { background: #8DB9FF; }
-.mb-group__sum { font-size: 0.82rem; font-weight: 600; color: var(--peach-strong); }
+/* ---------- 이도로그 홈: 육아 · 건강·지원 ---------- */
+.mb-board { margin-top: 18px; padding: 20px 18px; border: 1px solid var(--border); border-radius: 24px; background: var(--card); }
+.mb-group + .mb-group { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--border); }
+.mb-group__head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.mb-group__icon { flex: none; width: 44px; height: 44px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; background: var(--peach-soft); color: var(--peach-strong); }
+.mb-group--baby .mb-group__icon { background: var(--sky-soft); color: #2F6BC4; }
+.mb-group__title { margin: 0; font-size: 1.15rem; font-weight: 700; }
+.mb-group__sum { margin-left: auto; font-size: 0.82rem; font-weight: 600; color: var(--peach-strong); }
 .mb-group--baby .mb-group__sum { color: var(--sky-ink); }
-.mb-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 6px; }
-@media (min-width: 640px) { .mb-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-.mb-tile { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; padding: 4px 2px; border: 0; background: none; font: inherit; color: var(--text); cursor: pointer; border-radius: 16px; text-align: center; }
-.mb-tile__icon { width: 60px; height: 60px; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; background: var(--peach-soft); color: var(--peach-strong); transition: transform 0.12s ease; }
-.mb-tile__icon--solid { background: var(--peach-fill); color: var(--peach-ink); }
-.mb-group--baby .mb-tile__icon { background: var(--sky-soft); color: #2F6BC4; }
-.mb-group--baby .mb-tile__icon--solid { background: var(--sky-fill); color: var(--sky-ink); }
-.mb-tile:hover .mb-tile__icon { transform: translateY(-2px); }
-.mb-tile__label { max-width: 100%; font-size: 0.78rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
-.mb-tile__meta { font-size: 0.7rem; color: var(--muted); min-height: 1em; font-variant-numeric: tabular-nums; }
+.mb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 640px) { .mb-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.mb-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 18px 8px 16px; border: 0; background: #FFF1EA; font: inherit; color: var(--text); cursor: pointer; border-radius: 20px; text-align: center; transition: transform 0.12s ease; }
+.mb-group--baby .mb-tile { background: var(--sky-soft); }
+.mb-tile:hover { transform: translateY(-2px); }
+.mb-tile:active { transform: scale(0.98); }
+.mb-tile__icon { width: 34px; height: 34px; margin-bottom: 4px; display: inline-flex; align-items: center; justify-content: center; color: var(--peach-strong); }
+.mb-tile__icon .ico { width: 30px; height: 30px; }
+.mb-group--baby .mb-tile__icon { color: #2F6BC4; }
+.mb-tile__label { max-width: 100%; font-size: 1.02rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.mb-tile__meta { font-size: 0.8rem; color: var(--muted); min-height: 1em; font-variant-numeric: tabular-nums; }
 .mb-tile.is-soon .mb-tile__icon { opacity: 0.6; }
 .mb-hint { margin: 22px 0 0; font-size: 0.78rem; color: var(--muted); text-align: center; }
 
