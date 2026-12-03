@@ -8300,7 +8300,11 @@ datesSorted().forEach(function (d) {
           case 'rp-allcats': ui.rpAllCats = !ui.rpAllCats; renderLedger(); break;
           case 'ledger-goto': ui.ledgerMonth = b.dataset.month; renderLedger(); var gb = ledgerView.querySelector('[data-action="ledger-goto"][data-month="' + b.dataset.month + '"]'); if (gb) gb.focus({ preventScroll: true }); break;
           case 'ledger-day': ui.ledgerDay = b.dataset.date; renderLedger(); var db = ledgerView.querySelector('[data-action="ledger-day"][data-date="' + b.dataset.date + '"]'); if (db) db.focus({ preventScroll: true }); break;
-          case 'ledger-new': openLedgerForm(null, b.dataset.date); break;
+          case 'ledger-new': { // 아래 '기록' 버튼도 달력에서 골라 둔 날짜를 기본값으로
+            var nd = b.dataset.date || '';
+            if (!nd && ['list', 'plan', 'report'].indexOf(ui.ledgerTab) === -1) nd = ledgerDay(ledgerMonth());
+            openLedgerForm(null, nd); break;
+          }
           case 'ledger-edit': openLedgerForm(b.dataset.id); break;
           case 'ledger-close': closeLedgerForm(); break;
           case 'ledger-delete': {
