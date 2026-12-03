@@ -3280,6 +3280,10 @@ datesSorted().forEach(function (d) {
   // 저축·잔액조정·카드대금처럼 '지출 합계에서 빼기'인 분류의 기록
   function isMove(e) { if (e.type !== 'out') return false; var c = catOf(e.cat, 'out'); return !!(c && c.excl); }
   function ledgerPays() { return state.ledgerPays && state.ledgerPays.length ? state.ledgerPays : LP_DEFAULTS; }
+  // 수입은 신용카드로 받을 일이 없어 결제 칩에서 뺀다(체크카드·현금·계좌는 그대로)
+  function isCreditCard(p) { return /카드$/.test(p) && !/체크/.test(p); }
+  function paysFor(type) { var all = ledgerPays().slice(); return type === 'in' ? all.filter(function (p) { return !isCreditCard(p); }) : all; }
+  function ledgerPayChipsHtml(pays, pay) { return ledgerChips('pay', pays, pay) + '<button type="button" class="choice-add" data-action="lp-add" aria-label="결제수단 추가">＋</button>'; }
   function lcIcon(c, size) {
     var color = c ? c.color : '#D9DEDB', path = LC_ICONS[c && c.icon] || LC_ICONS.tag;
     return '<span class="lc-ic" style="background:' + color + (size ? ';width:' + size + 'px;height:' + size + 'px' : '') + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + path + '"/></svg></span>';
@@ -3785,7 +3789,7 @@ datesSorted().forEach(function (d) {
     if (who && whos.indexOf(who) === -1) whos.push(who);
     var m = ledgerMonth();
     var date = d ? d.date : e ? e.date : (ui.ledgerNewDate || (m === currentMonth() ? todayStamp() : m + '-01'));
-    var pays = ledgerPays().slice();
+    var pays = paysFor(tab);
     var pay = d ? d.pay : e ? e.pay : pays[0];
     if (pay && pays.indexOf(pay) === -1) pays.push(pay);
     ui.ledgerDraft = null;
@@ -3799,8 +3803,7 @@ datesSorted().forEach(function (d) {
       '<div class="field"><label for="ledger-text">내용</label><input type="text" id="ledger-text" maxlength="' + LEDGER_TEXT_MAX + '" autocomplete="off" value="' + escapeHtml(d ? d.text : e ? e.text : '') + '" placeholder="예: 스타벅스 · 점심 국밥 9천원"></div>' +
       '<div id="lf-box">' + ledgerFavRow() + '</div>' +
       '<fieldset class="chips-field"><legend>분류 <small class="mut">길게 누르면 고치기</small></legend><div class="lc-grid" id="ledger-cat-grid">' + ledgerCatGrid(tab, d ? d.cat : e ? e.cat : '') + '</div></fieldset>' +
-      '<div class="sheet__two"><fieldset class="chips-field"><legend>결제</legend><div class="choices" id="ledger-pay-chips">' + ledgerChips('pay', pays, pay) +
-        '<button type="button" class="choice-add" data-action="lp-add" aria-label="결제수단 추가">＋</button></div></fieldset>' +
+      '<div class="sheet__two"><fieldset class="chips-field"><legend>결제</legend><div class="choices" id="ledger-pay-chips">' + ledgerPayChipsHtml(pays, pay) + '</div></fieldset>' +
       '<fieldset class="chips-field"><legend>누가</legend><div class="choices" id="ledger-who-chips">' + ledgerChips('who', whos.concat([{ value: '', label: '함께' }]), who) +
         '<button type="button" class="choice-add" data-action="lp-add" data-kind="who" aria-label="사람 추가">＋</button></div></fieldset></div>' +
       '<div class="field"><label for="ledger-date">날짜</label><input type="date" id="ledger-date" value="' + date + '" required></div>' +
@@ -8389,6 +8392,12 @@ datesSorted().forEach(function (d) {
         var ie2 = $('#ledger-inst'); if (ie2) { ie2.disabled = ui.ledgerType !== 'out'; if (ie2.disabled) ie2.value = '1'; }
         var grid = $('#ledger-cat-grid');
         if (grid) grid.innerHTML = ledgerCatGrid(ui.ledgerType, '');
+        var pc = $('#ledger-pay-chips');
+        if (pc) {
+          var cur = pc.querySelector('input[name="pay"]:checked'), pv = cur ? cur.value : '', ps = paysFor(ui.ledgerType);
+          if (pv && ps.indexOf(pv) === -1) { if (ui.ledgerType === 'in' && isCreditCard(pv)) pv = ps[0] || ''; else ps.push(pv); }
+          pc.innerHTML = ledgerPayChipsHtml(ps, pv);
+        }
       });
       ledgerView.addEventListener('input', function (e) {
         if (e.target.hasAttribute('data-price-input') && !e.isComposing) formatPriceInput(e.target);
