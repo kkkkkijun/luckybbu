@@ -157,6 +157,10 @@
     doc.menuCats = (s.menuCats && s.menuCats.length) ? s.menuCats.slice() : null;
     doc.shopStores = (s.shopStores && s.shopStores.length) ? s.shopStores.slice() : null;
     doc.menuSeeded = !!s.menuSeeded;
+    // 가계부 메모: 정산 카드(순서 유지)
+    doc.ledgerMemos = {};
+    (s.ledgerMemos || []).forEach(function (m, i) { doc.ledgerMemos[m.id] = { title: m.title || '', budget: m.budget || 0, items: (m.items && m.items.length) ? m.items.map(function (x) { return { a: x.a, t: x.t }; }) : null, by: m.by || '', at: m.at || 0, order: i }; });
+    doc.ledgerMemoSeeded = !!s.ledgerMemoSeeded;
     doc.anniversary = s.anniversary || '';
     doc.budget = typeof s.budget === 'number' ? s.budget : 0;
     doc.budgetFrom = s.budgetFrom && Object.keys(s.budgetFrom).length ? monthMap(s.budgetFrom) : null;
@@ -234,6 +238,8 @@
       menus: sortedEntries(doc.menus).map(function (m) { return { id: m.id, name: m.name || '', cat: m.cat || '', note: m.note || '', ing: asArr(m.ing).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { n: x.n || '', q: x.q || '' }; }) }; }),
       menuCats: asArr(doc.menuCats).filter(function (t) { return typeof t === 'string'; }),
       menuSeeded: doc.menuSeeded === true,
+      ledgerMemos: sortedEntries(doc.ledgerMemos).map(function (m) { return { id: m.id, title: m.title || '', budget: typeof m.budget === 'number' ? m.budget : 0, items: asArr(m.items).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { a: x.a, t: x.t || '' }; }), by: m.by || '', at: typeof m.at === 'number' ? m.at : 0 }; }),
+      ledgerMemoSeeded: doc.ledgerMemoSeeded === true,
       meals: Object.keys(doc.meals || {}).sort().map(function (d) { var m = doc.meals[d] || {}; return { d: d, menu: m.menu || '', name: m.name || '', ing: asArr(m.ing).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { n: x.n || '', q: x.q || '', st: x.st || 'have', shop: x.shop || '' }; }), by: m.by || '', at: typeof m.at === 'number' ? m.at : 0 }; }),
       shop: Object.keys(doc.shop || {}).map(function (id) { var x = doc.shop[id] || {}; return { id: id, n: x.n || '', q: x.q || '', shop: x.shop || '', done: x.done === true, by: x.by || '', at: typeof x.at === 'number' ? x.at : 0 }; }).sort(function (a, b) { return a.at - b.at || (a.id < b.id ? -1 : 1); }),
       shopStores: doc.shopStores ? asArr(doc.shopStores).filter(function (t) { return typeof t === 'string'; }) : undefined,
@@ -266,14 +272,14 @@
     return out;
   }
   function isEmptyDoc(doc) {
-    return !doc || (!Object.keys(doc.categories || {}).length && !Object.keys(doc.items || {}).length && !Object.keys(doc.notes || {}).length && !Object.keys(doc.dates || {}).length && !Object.keys(doc.names || {}).length && !Object.keys(doc.supports || {}).length && !Object.keys(doc.memos || {}).length && !Object.keys(doc.ledger || {}).length && !Object.keys(doc.birthTasks || {}).length && !Object.keys(doc.growth || {}).length && !Object.keys(doc.babyLog || {}).length && !Object.keys(doc.vaccines || {}).length && !Object.keys(doc.careTasks || {}).length && !Object.keys(doc.events || {}).length && !Object.keys(doc.supplies || {}).length && !Object.keys(doc.menus || {}).length && !Object.keys(doc.meals || {}).length && !Object.keys(doc.shop || {}).length && !doc.birthDate && !doc.highlights && !doc.memo && !doc.dueDate && !doc.anniversary && !(doc.picks && (doc.picks.gpt || doc.picks.claude)));
+    return !doc || (!Object.keys(doc.categories || {}).length && !Object.keys(doc.items || {}).length && !Object.keys(doc.notes || {}).length && !Object.keys(doc.dates || {}).length && !Object.keys(doc.names || {}).length && !Object.keys(doc.supports || {}).length && !Object.keys(doc.memos || {}).length && !Object.keys(doc.ledger || {}).length && !Object.keys(doc.birthTasks || {}).length && !Object.keys(doc.growth || {}).length && !Object.keys(doc.babyLog || {}).length && !Object.keys(doc.vaccines || {}).length && !Object.keys(doc.careTasks || {}).length && !Object.keys(doc.events || {}).length && !Object.keys(doc.supplies || {}).length && !Object.keys(doc.menus || {}).length && !Object.keys(doc.meals || {}).length && !Object.keys(doc.shop || {}).length && !Object.keys(doc.ledgerMemos || {}).length && !doc.birthDate && !doc.highlights && !doc.memo && !doc.dueDate && !doc.anniversary && !(doc.picks && (doc.picks.gpt || doc.picks.claude)));
   }
 
   // Multi-path update: only entities that changed, null for removed ones.
   function diff(prev, next) {
     var updates = {};
     prev = prev || { categories: {}, items: {}, notes: {}, highlights: '' };
-    ['categories', 'items', 'notes', 'dates', 'names', 'supports', 'memos', 'ledger', 'ledgerCats', 'ledgerFavs', 'ledgerRecs', 'ledgerInst', 'birthTasks', 'growth', 'babyLog', 'vaccines', 'careTasks', 'events', 'supplies', 'menus', 'meals', 'shop'].forEach(function (group) {
+    ['categories', 'items', 'notes', 'dates', 'names', 'supports', 'memos', 'ledger', 'ledgerCats', 'ledgerFavs', 'ledgerRecs', 'ledgerInst', 'birthTasks', 'growth', 'babyLog', 'vaccines', 'careTasks', 'events', 'supplies', 'menus', 'meals', 'shop', 'ledgerMemos'].forEach(function (group) {
       var a = prev[group] || {}, b = next[group] || {};
       Object.keys(b).forEach(function (id) {
         if (!a[id] || JSON.stringify(a[id]) !== JSON.stringify(b[id])) updates[group + '/' + id] = b[id];
@@ -295,6 +301,7 @@
     if (JSON.stringify(prev.menuCats || null) !== JSON.stringify(next.menuCats || null)) updates.menuCats = next.menuCats || null;
     if (JSON.stringify(prev.shopStores || null) !== JSON.stringify(next.shopStores || null)) updates.shopStores = next.shopStores || null;
     if (!!prev.menuSeeded !== !!next.menuSeeded) updates.menuSeeded = !!next.menuSeeded;
+    if (!!prev.ledgerMemoSeeded !== !!next.ledgerMemoSeeded) updates.ledgerMemoSeeded = !!next.ledgerMemoSeeded;
     if ((prev.memo || '') !== (next.memo || '')) updates.memo = next.memo || '';
     if (JSON.stringify(prev.spendTags || null) !== JSON.stringify(next.spendTags || null)) updates.spendTags = next.spendTags || null;
     if (JSON.stringify(prev.ledgerPays || null) !== JSON.stringify(next.ledgerPays || null)) updates.ledgerPays = next.ledgerPays || null;

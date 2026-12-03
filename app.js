@@ -625,7 +625,7 @@
     DEFAULT_TEMPLATE.forEach(function (cat) {
       categories.push({ id: uid(), name: cat.name, icon: cat.icon, doneTabs: false, subs: [], group: defaultGroupFor(cat.name) });
     });
-    return { version: DATA_VERSION, categories: categories, items: items, notes: [], highlights: '', picks: emptyPicks(), dates: [], names: [], dueDate: '', anniversary: '', weekBase: '', goal: emptyGoal(), hospDoneAt: 0, memo: '', memos: [], supports: [], ledger: [], ledgerCats: [], ledgerPays: [], ledgerWho: [], ledgerFavs: [], ledgerRecs: [], ledgerInst: [], budget: 0, budgetFrom: {}, budgetOnly: {}, birthTasks: [], birthDate: '', growth: [], babyLog: [], vaccines: [], spendTags: [], careTasks: [], careDates: {}, events: [], supplies: [], supplyWarn: 7, menus: [], menuCats: [], menuSeeded: false, meals: [], shop: [], shopStores: ['마트', '쿠팡', '컬리'] };
+    return { version: DATA_VERSION, categories: categories, items: items, notes: [], highlights: '', picks: emptyPicks(), dates: [], names: [], dueDate: '', anniversary: '', weekBase: '', goal: emptyGoal(), hospDoneAt: 0, memo: '', memos: [], supports: [], ledger: [], ledgerCats: [], ledgerPays: [], ledgerWho: [], ledgerFavs: [], ledgerRecs: [], ledgerInst: [], budget: 0, budgetFrom: {}, budgetOnly: {}, birthTasks: [], birthDate: '', growth: [], babyLog: [], vaccines: [], spendTags: [], careTasks: [], careDates: {}, events: [], supplies: [], supplyWarn: 7, menus: [], menuCats: [], menuSeeded: false, meals: [], shop: [], shopStores: ['마트', '쿠팡', '컬리'], ledgerMemos: [], ledgerMemoSeeded: false };
   }
 
   // Validates and normalises an unknown object into app state. Returns { ok, data, error }.
@@ -886,7 +886,7 @@
       vaccines.push({ id: v.id, date: v.date, place: typeof v.place === 'string' ? v.place.trim().slice(0, 40) : '', who: typeof v.who === 'string' ? v.who.trim().slice(0, 12) : '' });
     });
     var menus = normalizeMenus(raw.menus);
-    return { ok: true, migrated: migrated, data: { version: DATA_VERSION, categories: categories, items: items, notes: notes, highlights: highlights, picks: picks, dates: dates, names: names, dueDate: dueDate, anniversary: anniversary, weekBase: weekBase, goal: goal, hospDoneAt: hospDoneAt, memo: memo, memos: memos, supports: supports, ledger: ledger, ledgerCats: ledgerCats, ledgerPays: ledgerPays, ledgerWho: ledgerWho, ledgerFavs: ledgerFavs, ledgerRecs: ledgerRecs, ledgerInst: ledgerInst, budget: budget, budgetFrom: budgetFrom, budgetOnly: budgetOnly, birthTasks: birthTasks, birthDate: birthDate, growth: growth, babyLog: babyLog, vaccines: vaccines, spendTags: spendTags, careTasks: careTasks, careDates: careDates, events: normalizeEvents(raw.events), supplies: normalizeSupplies(raw.supplies), supplyWarn: normalizeSupplyWarn(raw.supplyWarn), menus: menus, menuCats: normalizeMenuCats(raw.menuCats, menus), menuSeeded: raw.menuSeeded === true, meals: normalizeMeals(raw.meals), shop: normalizeShop(raw.shop), shopStores: normalizeStores(raw.shopStores) } };
+    return { ok: true, migrated: migrated, data: { version: DATA_VERSION, categories: categories, items: items, notes: notes, highlights: highlights, picks: picks, dates: dates, names: names, dueDate: dueDate, anniversary: anniversary, weekBase: weekBase, goal: goal, hospDoneAt: hospDoneAt, memo: memo, memos: memos, supports: supports, ledger: ledger, ledgerCats: ledgerCats, ledgerPays: ledgerPays, ledgerWho: ledgerWho, ledgerFavs: ledgerFavs, ledgerRecs: ledgerRecs, ledgerInst: ledgerInst, budget: budget, budgetFrom: budgetFrom, budgetOnly: budgetOnly, birthTasks: birthTasks, birthDate: birthDate, growth: growth, babyLog: babyLog, vaccines: vaccines, spendTags: spendTags, careTasks: careTasks, careDates: careDates, events: normalizeEvents(raw.events), supplies: normalizeSupplies(raw.supplies), supplyWarn: normalizeSupplyWarn(raw.supplyWarn), menus: menus, menuCats: normalizeMenuCats(raw.menuCats, menus), menuSeeded: raw.menuSeeded === true, meals: normalizeMeals(raw.meals), shop: normalizeShop(raw.shop), shopStores: normalizeStores(raw.shopStores), ledgerMemos: normalizeLedgerMemos(raw.ledgerMemos), ledgerMemoSeeded: raw.ledgerMemoSeeded === true } };
   }
 
   /* ---------- storage ---------- */
@@ -3341,14 +3341,14 @@ datesSorted().forEach(function (d) {
       else if (isMove(e)) moved += e.amount;
       else { out += e.amount; byCat[e.cat] = (byCat[e.cat] || 0) + e.amount; }
     });
-    var tab = ['list', 'plan', 'report'].indexOf(ui.ledgerTab) !== -1 ? ui.ledgerTab : 'cal';
+    var tab = ['list', 'plan', 'report', 'memo'].indexOf(ui.ledgerTab) !== -1 ? ui.ledgerTab : 'cal';
     var html = '<div class="ledger-month">' +
       '<button type="button" class="icon-btn" data-action="ledger-month" data-by="-1" aria-label="이전 달">' + svgIcon('back', 18) + '</button>' +
       '<h2 class="ledger-month__label" aria-live="polite">' + monthLabel(m) + '</h2>' +
       '<button type="button" class="icon-btn" data-action="ledger-month" data-by="1" aria-label="다음 달">' + svgIcon('next', 18) + '</button>' +
       (m !== currentMonth() ? '<button type="button" class="btn btn--small ledger-month__today" data-action="ledger-month" data-by="0">이번 달</button>' : '') +
       '<button type="button" class="icon-btn lg-find" data-action="ledger-find" aria-label="가계부 검색">' + svgIcon('search', 20) + '</button></div>';
-    html += '<div class="lg-tabs" role="tablist">' + [['cal', '달력'], ['list', '내역'], ['plan', '반복·할부'], ['report', '리포트']].map(function (t) {
+    html += '<div class="lg-tabs" role="tablist">' + [['cal', '달력'], ['list', '내역'], ['plan', '반복·할부'], ['report', '리포트'], ['memo', '메모']].map(function (t) {
       return '<button type="button" role="tab" class="lg-tab' + (tab === t[0] ? ' is-active' : '') + '" data-action="ledger-tab" data-tab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + '</button>';
     }).join('') + '</div>';
 
@@ -3380,6 +3380,7 @@ datesSorted().forEach(function (d) {
       (moved ? '<p class="ledger-sum__budget">저축·카드대금 등 ' + formatNumber(moved) + '원은 지출에서 뺐어요</p>' : '') + '</section>';
 
     if (tab === 'report') { html = html.slice(0, sumStart) + ledgerReportHtml(m); }
+    else if (tab === 'memo') { html = html.slice(0, sumStart) + ledgerMemoHtml(); }
     else if (tab === 'plan') { html += ledgerPlanHtml(m); }
     else if (tab === 'cal') {
       html += ledgerCalHtml(m, list);
@@ -3444,6 +3445,162 @@ datesSorted().forEach(function (d) {
       }
     return html;
   }
+
+  /* ---------- 가계부 메모 (받은 돈 대비 쓴 돈 정산 카드) ---------- */
+  var LM_TITLE_MAX = 30, LM_TEXT_MAX = 40, LM_ITEM_MAX = 200, LM_MAX = 50, LM_PEEK = 4;
+  var LM_SEED = [
+    ['lm-seed-1', '어머님·아버님 지원금', 4500000, [[750000, '이케아 가구 구매'], [1500000, '산후마사지..!'], [386500, '침대, 기갈대, 턱받이 5장'], [128900, '이케아 옷장, 맘마존 선반'], [58050, '다이소'], [306000, '꼬마방'], [19620, '바디수트 2벌, 탑텐'], [137000, '가습기'], [21400, '말랑하니 탕온계, 브러쉬'], [17000, '밤부베베 거즈손수건'], [365000, '유팡 젖병소독기'], [22989, '베베숲 물티슈 20개'], [99800, '매트'], [18020, '병원샴푸, 안심팬티 2매'], [42500, '더블하트 젖병+젖꼭지 2개'], [16950, '가슴찜질팩 2개, 수유패드 60매'], [40760, '유산균+비타민D'], [9900, '기갈대 수납함'], [35000, '제왕흉터관리템'], [11000, '디판테놀, 방수테이프'], [23590, '햇빛가리개, 후방거울, 깔개매트'], [130000, '축복이 맞이 세차비용'], [80000, '병원주차비'], [12700, '수유패드, 입오버'], [17020, '신생아차스티커, 모유저장팩'], [56702, '란시노 젖병 2'], [25000, '유축기 1개월 대여'], [56000, '수유쿠션'], [68131, '열탕냄비, 분유, 세제, 건티슈, 집게'], [53689, '란시노 젖병 2'], [26700, '공갈젖꼭지 2']]],
+    ['lm-seed-2', '오빠 친구들 선물!!', 0, [[698000, '다이치 카시트'], [259000, '신생아 공청']]]
+  ];
+  function lmStr(v, max) { return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : ''; }
+  function lmAmt(v) { return typeof v === 'number' && isFinite(v) && v >= 0 && v <= PRICE_MAX ? Math.round(v) : null; }
+  function normalizeLedgerMemos(raw) {
+    var out = [], seen = {};
+    (Array.isArray(raw) ? raw : []).forEach(function (m) {
+      if (!m || typeof m !== 'object' || typeof m.id !== 'string' || !m.id || seen[m.id] || out.length >= LM_MAX) return;
+      var title = lmStr(m.title, LM_TITLE_MAX); if (!title) return;
+      seen[m.id] = true;
+      var items = [];
+      (Array.isArray(m.items) ? m.items : []).forEach(function (x) {
+        if (!x || typeof x !== 'object' || items.length >= LM_ITEM_MAX) return;
+        var a = lmAmt(x.a), t = lmStr(x.t, LM_TEXT_MAX);
+        if (a === null || !t) return;
+        items.push({ a: a, t: t });
+      });
+      out.push({ id: m.id, title: title, budget: lmAmt(m.budget) || 0, items: items, by: lmStr(m.by, 12), at: lmAmt(m.at) || 0 });
+    });
+    return out;
+  }
+  // 처음 한 번 적어 둔 메모를 채운다(기기마다 같은 id라 동시에 채워도 겹치지 않음)
+  function seedLedgerMemosOnce() {
+    if (state.ledgerMemoSeeded) return;
+    state.ledgerMemoSeeded = true;
+    if (!state.ledgerMemos.length) {
+      state.ledgerMemos = LM_SEED.map(function (s) { return { id: s[0], title: s[1], budget: s[2], items: s[3].map(function (x) { return { a: x[0], t: x[1] }; }), by: '', at: Date.now() }; });
+    }
+    commit();
+  }
+  function lmFind(id) { for (var i = 0; i < state.ledgerMemos.length; i++) if (state.ledgerMemos[i].id === id) return state.ledgerMemos[i]; return null; }
+  function lmSum(m) { var s = 0; m.items.forEach(function (x) { s += x.a; }); return s; }
+  function lmItemForm(m, i) {
+    var x = i === 'new' ? { a: '', t: '' } : m.items[i];
+    return '<li class="lm-edit"><form class="lm-iform" data-lm-item="' + escapeHtml(m.id) + '|' + i + '">' +
+      '<div class="lm-iform__row"><label class="visually-hidden" for="lm-ia">금액</label>' + calcWrap('<input type="text" id="lm-ia" name="a" inputmode="numeric" autocomplete="off" data-price-input value="' + (x.a === '' ? '' : formatNumber(x.a)) + '" placeholder="금액">') +
+      '<label class="visually-hidden" for="lm-it">내용</label><input type="text" id="lm-it" name="t" maxlength="' + LM_TEXT_MAX + '" autocomplete="off" value="' + escapeHtml(x.t) + '" placeholder="내용 (예: 가습기)"></div>' +
+      '<div class="lm-iform__btns"><button type="submit" class="btn btn--primary btn--small">' + (i === 'new' ? '추가' : '저장') + '</button>' +
+      (i === 'new' ? '' : '<button type="button" class="btn btn--small btn--danger" data-action="lm-item-del" data-id="' + escapeHtml(m.id) + '" data-i="' + i + '">삭제</button>') +
+      '<button type="button" class="btn btn--small" data-action="lm-cancel">취소</button></div></form></li>';
+  }
+  function lmMemoForm(m) {
+    var isNew = !m;
+    return '<form class="lm-form" data-lm-memo="' + (isNew ? 'new' : escapeHtml(m.id)) + '">' +
+      '<div class="field"><label for="lm-title">제목</label><input type="text" id="lm-title" name="title" maxlength="' + LM_TITLE_MAX + '" autocomplete="off" value="' + escapeHtml(m ? m.title : '') + '" placeholder="예: 어머님·아버님 지원금"></div>' +
+      '<div class="field"><label for="lm-budget">받은 돈 <small class="mut">(없으면 비워 두세요 · 합계만 보여요)</small></label>' + calcWrap('<input type="text" id="lm-budget" name="budget" inputmode="numeric" autocomplete="off" data-price-input value="' + (m && m.budget ? formatNumber(m.budget) : '') + '" placeholder="예: 4,500,000">') + '</div>' +
+      '<div class="lm-iform__btns"><button type="submit" class="btn btn--primary btn--small">' + (isNew ? '만들기' : '저장') + '</button>' +
+      (isNew ? '' : '<button type="button" class="btn btn--small btn--danger" data-action="lm-del" data-id="' + escapeHtml(m.id) + '">메모 삭제</button>') +
+      '<button type="button" class="btn btn--small" data-action="lm-cancel">취소</button></div></form>';
+  }
+  function ledgerMemoHtml() {
+    var html = '<div class="lm">';
+    if (ui.lmEdit === 'new') html += '<section class="ledger-card lm-card">' + lmMemoForm(null) + '</section>';
+    if (!state.ledgerMemos.length && ui.lmEdit !== 'new') html += '<p class="ledger-empty lm-empty">지원금 정산, 선물 목록처럼 따로 적어 둘 것을 메모해 보세요.</p>';
+    state.ledgerMemos.forEach(function (m) {
+      var sum = lmSum(m), n = m.items.length, id = escapeHtml(m.id);
+      html += '<section class="ledger-card lm-card" aria-label="' + escapeHtml(m.title) + '">';
+      if (ui.lmEdit === m.id) html += lmMemoForm(m);
+      else html += '<div class="lm-head"><h3 class="lm-title">' + escapeHtml(m.title) + '</h3><button type="button" class="icon-btn lm-pen" data-action="lm-edit" data-id="' + id + '" aria-label="' + escapeHtml(m.title) + ' 제목·받은 돈 고치기">' + svgIcon('pen', 16) + '</button></div>';
+      if (m.budget) {
+        var left = m.budget - sum, r = sum / m.budget, tone = left < 0 ? 'is-over' : r >= 0.9 ? 'is-warn' : '';
+        html += '<div class="lm-row"><span>받은 돈</span><strong>' + formatNumber(m.budget) + '원</strong></div>' +
+          '<div class="lm-row"><span>쓴 돈 · ' + n + '건</span><strong>' + formatNumber(sum) + '원</strong></div>' +
+          '<div class="lm-bar ' + tone + '" role="progressbar" aria-label="받은 돈 중 쓴 비율" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.min(100, Math.round(r * 100)) + '"><span style="width:' + Math.min(100, r * 100) + '%"></span></div>' +
+          '<p class="lm-pill ' + (left < 0 ? 'is-over' : 'is-left') + '">' + (left < 0 ? formatNumber(-left) + '원 넘었어요' : '남은 돈 ' + formatNumber(left) + '원') + '</p>';
+      }
+      // 금액 큰 순. 원래 자리(i)를 들고 다녀야 고칠 때 맞는 항목을 찾는다
+      var rows = m.items.map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) { return b.x.a - a.x.a || a.i - b.i; });
+      var open = !!(ui.lmOpen && ui.lmOpen[m.id]), editing = ui.lmItem && ui.lmItem.indexOf(m.id + '|') === 0;
+      var shown = open || editing ? rows : rows.slice(0, LM_PEEK);
+      if (n || ui.lmItem === m.id + '|new') {
+        html += '<ul class="lm-items">' + shown.map(function (r) {
+          if (ui.lmItem === m.id + '|' + r.i) return lmItemForm(m, r.i);
+          return '<li><button type="button" class="lm-item" data-action="lm-item" data-id="' + id + '" data-i="' + r.i + '"><span>' + escapeHtml(r.x.t) + '</span><strong>' + formatNumber(r.x.a) + '</strong></button></li>';
+        }).join('') + (ui.lmItem === m.id + '|new' ? lmItemForm(m, 'new') : '') + '</ul>';
+      }
+      if (rows.length > LM_PEEK && !editing) html += '<button type="button" class="lm-more" data-action="lm-more" data-id="' + id + '" aria-expanded="' + open + '">' + (open ? '접기 ⌃' : '… ' + (rows.length - LM_PEEK) + '건 더 보기 ⌄') + '</button>';
+      if (!m.budget && n) html += '<div class="lm-row lm-total"><span>합계 · ' + n + '건</span><strong>' + formatNumber(sum) + '원</strong></div>';
+      if (ui.lmItem !== m.id + '|new') html += '<button type="button" class="link-btn lm-add" data-action="lm-item-add" data-id="' + id + '">＋ 항목 추가</button>';
+      html += '</section>';
+    });
+    if (ui.lmEdit !== 'new') html += '<button type="button" class="lm-new" data-action="lm-new">＋ 새 메모</button>';
+    return html + '</div>';
+  }
+  function lmRender(focusSel) {
+    renderLedger();
+    var f = focusSel ? $(focusSel) : null;
+    if (f) { f.focus({ preventScroll: true }); var card = f.closest('.lm-card'); if (card) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  }
+  function lmSnapshot() { return JSON.stringify(state.ledgerMemos); }
+  function lmRestore(snap) { return function () { state.ledgerMemos = JSON.parse(snap); commit(); }; }
+  function lmSaveMemo(form) {
+    var key = form.dataset.lmMemo, title = lmStr(form.elements.title.value, LM_TITLE_MAX), bp = parsePrice(form.elements.budget.value);
+    if (!title) { showToast('제목을 적어 주세요.'); form.elements.title.focus(); return; }
+    if (!bp.ok) { showToast('받은 돈은 숫자로 적어 주세요.'); form.elements.budget.focus(); return; }
+    if (key === 'new') {
+      if (state.ledgerMemos.length >= LM_MAX) { showToast('메모는 ' + LM_MAX + '개까지 만들 수 있어요.'); return; }
+      var nm = { id: uid(), title: title, budget: bp.value || 0, items: [], by: myName(), at: Date.now() };
+      state.ledgerMemos.unshift(nm);
+      ui.lmEdit = null; ui.lmItem = nm.id + '|new';
+      saveState(); lmRender('#lm-ia');
+      return;
+    }
+    var m = lmFind(key); if (!m) return;
+    m.title = title; m.budget = bp.value || 0; m.at = Date.now();
+    ui.lmEdit = null; commit();
+  }
+  function lmSaveItem(form) {
+    var parts = form.dataset.lmItem.split('|'), m = lmFind(parts[0]); if (!m) return;
+    var ap = parsePrice(form.elements.a.value), t = lmStr(form.elements.t.value, LM_TEXT_MAX);
+    if (!ap.ok || ap.value === null) { showToast('금액을 숫자로 적어 주세요.'); form.elements.a.focus(); return; }
+    if (!t) { showToast('무엇에 썼는지 적어 주세요.'); form.elements.t.focus(); return; }
+    if (parts[1] === 'new') {
+      if (m.items.length >= LM_ITEM_MAX) { showToast('항목은 ' + LM_ITEM_MAX + '개까지 적을 수 있어요.'); return; }
+      m.items.push({ a: ap.value, t: t });
+      if (!ui.lmOpen) ui.lmOpen = {};
+      if (m.items.length > LM_PEEK) ui.lmOpen[m.id] = true; // 방금 적은 항목이 접혀서 안 보이는 일이 없게
+      m.at = Date.now(); saveState(); lmRender('#lm-ia'); // 이어서 다음 항목을 적을 수 있게 칸을 그대로 둔다
+      return;
+    }
+    var x = m.items[parseInt(parts[1], 10)]; if (!x) return;
+    x.a = ap.value; x.t = t; m.at = Date.now();
+    ui.lmItem = null; commit();
+  }
+  function lmDelItem(id, i) {
+    var m = lmFind(id); if (!m || !m.items[i]) return;
+    var snap = lmSnapshot(), t = m.items[i].t;
+    m.items.splice(i, 1); m.at = Date.now();
+    ui.lmItem = null; commit();
+    showToast('‘' + t + '’ 항목을 지웠어요.', lmRestore(snap));
+  }
+  function lmDelMemo(id) {
+    var m = lmFind(id); if (!m) return;
+    var snap = lmSnapshot();
+    state.ledgerMemos = state.ledgerMemos.filter(function (x) { return x.id !== id; });
+    ui.lmEdit = null; ui.lmItem = null; commit();
+    showToast('‘' + m.title + '’ 메모를 지웠어요.', lmRestore(snap));
+  }
+  function lmClick(b) {
+    var a = b.dataset.action, id = b.dataset.id;
+    if (a === 'lm-new') { ui.lmEdit = 'new'; ui.lmItem = null; lmRender('#lm-title'); return true; }
+    if (a === 'lm-edit') { ui.lmEdit = id; ui.lmItem = null; lmRender('#lm-title'); return true; }
+    if (a === 'lm-cancel') { ui.lmEdit = null; ui.lmItem = null; renderLedger(); return true; }
+    if (a === 'lm-del') { lmDelMemo(id); return true; }
+    if (a === 'lm-item') { ui.lmItem = id + '|' + b.dataset.i; ui.lmEdit = null; lmRender('#lm-ia'); return true; }
+    if (a === 'lm-item-add') { ui.lmItem = id + '|new'; ui.lmEdit = null; lmRender('#lm-ia'); return true; }
+    if (a === 'lm-item-del') { lmDelItem(id, parseInt(b.dataset.i, 10)); return true; }
+    if (a === 'lm-more') { if (!ui.lmOpen) ui.lmOpen = {}; ui.lmOpen[id] = !ui.lmOpen[id]; renderLedger(); var mb = ledgerMoreBtn(id); if (mb) mb.focus({ preventScroll: true }); return true; }
+    return false;
+  }
+  function ledgerMoreBtn(id) { return document.querySelector('[data-action="lm-more"][data-id="' + cssEsc(id) + '"]'); }
 
   /* ---------- 가계부 월별 리포트 (기록에서 바로 계산) ---------- */
   function ledgerAgg(list, upto) {
@@ -7737,6 +7894,8 @@ datesSorted().forEach(function (d) {
       meals: state.meals,
       shop: state.shop,
       shopStores: state.shopStores,
+      ledgerMemos: state.ledgerMemos,
+      ledgerMemoSeeded: state.ledgerMemoSeeded,
       ledger: state.ledger,
       ledgerCats: state.ledgerCats,
       ledgerPays: state.ledgerPays,
@@ -7847,15 +8006,15 @@ datesSorted().forEach(function (d) {
     if (el.readOnly || el.disabled) return false; // readonly share-link etc. must not block sync
     if (el.type === 'checkbox' || el.type === 'radio' || el.type === 'file' || el.type === 'button') return false;
     // Only editable fields inside an item/note/highlights editor should defer a remote update.
-    return !!el.closest('.item--edit, .subs-manager, .is-qty-editing, .note-form, #highlights-form, #add-category-form, .pick-form, .date-form, .name-form, .support-form, .bt-form, .gr-form, .bl-form, .bl-birth, .vx-form, .sp-spend, .care-form, .memo-detail, .note__comments, .rx-comments, #view-settings, #ledger-form, .ledger-budget-form, .lc-editor, .lg-imp, .lg-search, .rec-form, .cb-form, .cb-add-form, #goal-form, .yun-edit, .yun-ing-add, .yun-shop-add, .yun-free, .yun-stores-form, #yun-menu-form');
+    return !!el.closest('.item--edit, .subs-manager, .is-qty-editing, .note-form, #highlights-form, #add-category-form, .pick-form, .date-form, .name-form, .support-form, .bt-form, .gr-form, .bl-form, .bl-birth, .vx-form, .sp-spend, .care-form, .memo-detail, .note__comments, .rx-comments, #view-settings, #ledger-form, .ledger-budget-form, .lc-editor, .lg-imp, .lg-search, .rec-form, .cb-form, .cb-add-form, #goal-form, .yun-edit, .yun-ing-add, .yun-shop-add, .yun-free, .yun-stores-form, #yun-menu-form, .lm-form, .lm-iform');
   }
 
   var migrationsQueued = false;
   function scheduleOneTimeMigrations() {
-    if (migrationsQueued || (ui.templateCleared && ui.tagsMigrated && ui.subsMigrated && ui.portalSeeded && ui.weekSeeded && ui.hospSeeded && state.hospDoneAt && ui.supportsSeeded && ui.birthSeeded && ui.careSeeded && state.menuSeeded)) return;
+    if (migrationsQueued || (ui.templateCleared && ui.tagsMigrated && ui.subsMigrated && ui.portalSeeded && ui.weekSeeded && ui.hospSeeded && state.hospDoneAt && ui.supportsSeeded && ui.birthSeeded && ui.careSeeded && state.menuSeeded && state.ledgerMemoSeeded)) return;
     migrationsQueued = true;
     // 방 참여 직후에는 구독(attach)이 applyRemote 뒤에 붙으므로 한 틱 뒤에 실행한다.
-    setTimeout(function () { migrationsQueued = false; if (isTyping()) return; clearTemplateItemsOnce(); migrateTagsOnce(); migrateSubsOnce(); seedFamilyDatesOnce(); seedWeekBaseOnce(); seedHospitalBagOnce(); markHospPackedOnce(); seedSupportsOnce(); seedBirthTasksOnce(); seedCareOnce(); seedMenusOnce(); }, 0);
+    setTimeout(function () { migrationsQueued = false; if (isTyping()) return; clearTemplateItemsOnce(); migrateTagsOnce(); migrateSubsOnce(); seedFamilyDatesOnce(); seedWeekBaseOnce(); seedHospitalBagOnce(); markHospPackedOnce(); seedSupportsOnce(); seedBirthTasksOnce(); seedCareOnce(); seedMenusOnce(); seedLedgerMemosOnce(); }, 0);
   }
   function applyRemote(remoteState) {
     var result = normalizeState(remoteState);
@@ -8247,6 +8406,7 @@ datesSorted().forEach(function (d) {
         if (ui.lcLongAt && Date.now() - ui.lcLongAt < 900) { ui.lcLongAt = 0; e.preventDefault(); return; }
         var b = e.target.closest('[data-action]');
         if (!b) return;
+        if (/^lm-/.test(b.dataset.action || '') && lmClick(b)) return;
         switch (b.dataset.action) {
           case 'ledger-month': {
             var by = parseInt(b.dataset.by, 10);
@@ -8302,7 +8462,7 @@ datesSorted().forEach(function (d) {
           case 'ledger-day': ui.ledgerDay = b.dataset.date; renderLedger(); var db = ledgerView.querySelector('[data-action="ledger-day"][data-date="' + b.dataset.date + '"]'); if (db) db.focus({ preventScroll: true }); break;
           case 'ledger-new': { // 아래 '기록' 버튼도 달력에서 골라 둔 날짜를 기본값으로
             var nd = b.dataset.date || '';
-            if (!nd && ['list', 'plan', 'report'].indexOf(ui.ledgerTab) === -1) nd = ledgerDay(ledgerMonth());
+            if (!nd && ['list', 'plan', 'report', 'memo'].indexOf(ui.ledgerTab) === -1) nd = ledgerDay(ledgerMonth());
             openLedgerForm(null, nd); break;
           }
           case 'ledger-edit': openLedgerForm(b.dataset.id); break;
@@ -8374,6 +8534,8 @@ datesSorted().forEach(function (d) {
           saveCatBudget(e.target);
         }
         else if (e.target.dataset.action === 'ledger-budget') { e.preventDefault(); saveBudget(); }
+        else if (e.target.matches('.lm-form')) { e.preventDefault(); lmSaveMemo(e.target); }
+        else if (e.target.matches('.lm-iform')) { e.preventDefault(); lmSaveItem(e.target); }
       });
       ledgerView.addEventListener('change', function (e) {
         if (e.target.id === 'ledger-csv') { var file = e.target.files && e.target.files[0]; if (file) readImportFile(file); e.target.value = ''; return; }
@@ -9415,7 +9577,7 @@ datesSorted().forEach(function (d) {
     }
     var storedRoom = null;
     try { storedRoom = window.localStorage.getItem('birth-bag-checklist:room'); } catch (e) { /* ignore */ }
-    if (!storedRoom && !/[?&]room=/.test(window.location.search)) { clearTemplateItemsOnce(); migrateTagsOnce(); migrateSubsOnce(); if (!loaded.fresh) { seedFamilyDatesOnce(); seedWeekBaseOnce(); seedHospitalBagOnce(); markHospPackedOnce(); } seedSupportsOnce(); seedBirthTasksOnce(); seedCareOnce(); seedMenusOnce(); }
+    if (!storedRoom && !/[?&]room=/.test(window.location.search)) { clearTemplateItemsOnce(); migrateTagsOnce(); migrateSubsOnce(); if (!loaded.fresh) { seedFamilyDatesOnce(); seedWeekBaseOnce(); seedHospitalBagOnce(); markHospPackedOnce(); } seedSupportsOnce(); seedBirthTasksOnce(); seedCareOnce(); seedMenusOnce(); seedLedgerMemosOnce(); }
     try { window.history.replaceState({ view: ui.view }, ''); } catch (e) { /* ignore */ }
     window.addEventListener('popstate', function (e) {
       if (sheetPopSilently) { sheetPopSilently = false; return; }

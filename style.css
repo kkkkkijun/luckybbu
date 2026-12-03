@@ -1792,7 +1792,7 @@ a.care-link { display: inline-flex; align-items: center; text-decoration: none; 
 .goal-tool--month[hidden] { display: none; }
 .goal-tool--add { border: 1px dashed #E2D9D1; background: #fff; color: var(--muted); }
 /* ---------- 가계부: 달력 · 분류 아이콘 · 분류 편집 · CSV 가져오기 ---------- */
-.lg-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: #F1EEEA; margin-bottom: 10px; }
+.lg-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: #F1EEEA; margin-bottom: 10px; }
 .lg-tab { min-height: 38px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-size: 0.9rem; font-weight: 600; color: var(--muted); cursor: pointer; }
 .lg-tab.is-active { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
 .lc-ic { flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
@@ -2331,3 +2331,33 @@ body[data-space="yun"] { padding-bottom: calc(24px + env(safe-area-inset-bottom,
 .yun-stores .yun-chip.is-on { background: var(--yun-soft); border-color: #F2B544; color: var(--yun-ink); }
 .yun-units { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
 .yun-unit { padding: 0; min-width: 0; }
+
+/* ---------- 가계부 메모: 정산 카드 ---------- */
+.lm-card { padding: 16px; }
+.lm-head { display: flex; align-items: center; gap: 6px; margin: -4px -6px 6px 0; }
+.lm-title { flex: 1; margin: 0; font-size: 1.02rem; font-weight: 700; overflow-wrap: anywhere; }
+.lm-pen { width: 36px; height: 36px; }
+.lm-row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; font-size: 0.9rem; color: var(--muted); }
+.lm-row strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.lm-bar { height: 8px; margin: 8px 0 8px; border-radius: 99px; background: #F1EEEA; overflow: hidden; }
+.lm-bar span { display: block; height: 100%; border-radius: 99px; background: #7FD6AE; }
+.lm-bar.is-warn span { background: #F5B15B; }
+.lm-bar.is-over span { background: #F07A6A; }
+.lm-pill { display: inline-block; margin: 0 0 4px; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lm-pill.is-left { background: var(--mint-soft); color: var(--mint-ink); }
+.lm-pill.is-over { background: #FDECEA; color: var(--danger); }
+.lm-items { list-style: none; margin: 10px 0 0; padding: 8px 0 0; border-top: 1px solid var(--border); }
+.lm-item { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 40px; padding: 6px 2px; border: 0; background: none; font: inherit; font-size: 0.92rem; color: var(--text); text-align: left; cursor: pointer; border-radius: 8px; }
+.lm-item:hover { background: #FAF7F4; }
+.lm-item span { min-width: 0; overflow-wrap: anywhere; }
+.lm-item strong { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lm-more { width: 100%; min-height: 40px; margin-top: 2px; border: 0; border-radius: 10px; background: #FAF7F4; font: inherit; font-size: 0.85rem; color: var(--muted); cursor: pointer; }
+.lm-total { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 0.92rem; }
+.lm-add { display: block; margin-top: 8px; font-size: 0.88rem; }
+.lm-edit { padding: 8px 0; }
+.lm-iform__row { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr); gap: 6px; }
+.lm-iform__row input { width: 100%; min-height: 42px; box-sizing: border-box; border: 1px solid var(--border); border-radius: 10px; padding: 0 10px; font: inherit; font-size: 0.92rem; background: #fff; }
+.lm-iform__btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.lm-form .field { margin-bottom: 10px; }
+.lm-new { width: 100%; min-height: 48px; margin-top: 12px; border: 1.5px dashed #E3DCD5; border-radius: 16px; background: transparent; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; }
+.lm-empty { margin-top: 14px; text-align: center; }
