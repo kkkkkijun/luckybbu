@@ -3447,7 +3447,7 @@ datesSorted().forEach(function (d) {
   }
 
   /* ---------- 가계부 메모 (받은 돈 대비 쓴 돈 정산 카드) ---------- */
-  var LM_TITLE_MAX = 30, LM_TEXT_MAX = 40, LM_ITEM_MAX = 200, LM_MAX = 50, LM_PEEK = 4;
+  var LM_TITLE_MAX = 30, LM_TEXT_MAX = 40, LM_ITEM_MAX = 200, LM_MAX = 50;
   var LM_SEED = [
     ['lm-seed-1', '어머님·아버님 지원금', 4500000, [[750000, '이케아 가구 구매'], [1500000, '산후마사지..!'], [386500, '침대, 기갈대, 턱받이 5장'], [128900, '이케아 옷장, 맘마존 선반'], [58050, '다이소'], [306000, '꼬마방'], [19620, '바디수트 2벌, 탑텐'], [137000, '가습기'], [21400, '말랑하니 탕온계, 브러쉬'], [17000, '밤부베베 거즈손수건'], [365000, '유팡 젖병소독기'], [22989, '베베숲 물티슈 20개'], [99800, '매트'], [18020, '병원샴푸, 안심팬티 2매'], [42500, '더블하트 젖병+젖꼭지 2개'], [16950, '가슴찜질팩 2개, 수유패드 60매'], [40760, '유산균+비타민D'], [9900, '기갈대 수납함'], [35000, '제왕흉터관리템'], [11000, '디판테놀, 방수테이프'], [23590, '햇빛가리개, 후방거울, 깔개매트'], [130000, '축복이 맞이 세차비용'], [80000, '병원주차비'], [12700, '수유패드, 입오버'], [17020, '신생아차스티커, 모유저장팩'], [56702, '란시노 젖병 2'], [25000, '유축기 1개월 대여'], [56000, '수유쿠션'], [68131, '열탕냄비, 분유, 세제, 건티슈, 집게'], [53689, '란시노 젖병 2'], [26700, '공갈젖꼭지 2']]],
     ['lm-seed-2', '오빠 친구들 선물!!', 0, [[698000, '다이치 카시트'], [259000, '신생아 공청']]]
@@ -3500,38 +3500,62 @@ datesSorted().forEach(function (d) {
       (isNew ? '' : '<button type="button" class="btn btn--small btn--danger" data-action="lm-del" data-id="' + escapeHtml(m.id) + '">메모 삭제</button>') +
       '<button type="button" class="btn btn--small" data-action="lm-cancel">취소</button></div></form>';
   }
+  function lmMan(n) { return n >= 10000 && n % 10000 === 0 ? formatNumber(n / 10000) + '만' : formatNumber(n) + '원'; }
+  // 2열 요약 타일: 제목 · 쓴 돈 · 받은 돈 중/합계 · 막대 · 남음/넘음. 누르면 그 줄 아래에 전체 카드가 펼쳐진다
+  function lmTileHtml(m) {
+    var sum = lmSum(m), n = m.items.length, on = ui.lmSel === m.id, sub, foot, bar = '';
+    if (m.budget) {
+      var left = m.budget - sum, r = sum / m.budget, tone = left < 0 ? 'is-over' : r >= 0.9 ? 'is-warn' : '';
+      sub = lmMan(m.budget) + ' 중 · ' + n + '건';
+      bar = '<span class="lm-bar ' + tone + '" aria-hidden="true"><span style="width:' + Math.min(100, r * 100) + '%"></span></span>';
+      foot = '<span class="lm-pill ' + (left < 0 ? 'is-over' : 'is-left') + '">' + (left < 0 ? formatNumber(-left) + '원 넘음' : formatNumber(left) + '원 남음') + '</span>';
+    } else {
+      sub = '합계 · ' + n + '건';
+      var top = m.items.slice().sort(function (x, y) { return y.a - x.a; })[0];
+      foot = '<span class="lm-tile__top">' + (top ? escapeHtml(top.t) + (n > 1 ? ' 외 ' + (n - 1) : '') : '항목 없음') + '</span>';
+    }
+    return '<button type="button" class="lm-tile' + (on ? ' is-on' : '') + '" data-action="lm-sel" data-id="' + escapeHtml(m.id) + '" aria-expanded="' + on + '">' +
+      '<span class="lm-tile__t">' + escapeHtml(m.title) + '</span>' +
+      '<span class="lm-tile__sum">' + formatNumber(sum) + '</span>' +
+      '<span class="lm-tile__sub">' + sub + '</span>' + (bar || '<span class="lm-bar is-blank" aria-hidden="true"></span>') + foot + '</button>';
+  }
+  function lmCardHtml(m) {
+    var sum = lmSum(m), n = m.items.length, id = escapeHtml(m.id);
+    var html = '<section class="ledger-card lm-card lm-open" aria-label="' + escapeHtml(m.title) + '">';
+    if (ui.lmEdit === m.id) html += lmMemoForm(m);
+    else html += '<div class="lm-head"><h3 class="lm-title">' + escapeHtml(m.title) + '</h3><button type="button" class="icon-btn lm-pen" data-action="lm-edit" data-id="' + id + '" aria-label="' + escapeHtml(m.title) + ' 제목·받은 돈 고치기">' + svgIcon('pen', 16) + '</button>' +
+      '<button type="button" class="lm-fold" data-action="lm-sel" data-id="' + id + '" aria-label="' + escapeHtml(m.title) + ' 접기">접기 ⌃</button></div>';
+    if (m.budget) {
+      var left = m.budget - sum, r = sum / m.budget, tone = left < 0 ? 'is-over' : r >= 0.9 ? 'is-warn' : '';
+      html += '<div class="lm-row"><span>받은 돈</span><strong>' + formatNumber(m.budget) + '원</strong></div>' +
+        '<div class="lm-row"><span>쓴 돈 · ' + n + '건</span><strong>' + formatNumber(sum) + '원</strong></div>' +
+        '<div class="lm-bar ' + tone + '" role="progressbar" aria-label="받은 돈 중 쓴 비율" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.min(100, Math.round(r * 100)) + '"><span style="width:' + Math.min(100, r * 100) + '%"></span></div>' +
+        '<p class="lm-pill ' + (left < 0 ? 'is-over' : 'is-left') + '">' + (left < 0 ? formatNumber(-left) + '원 넘었어요' : '남은 돈 ' + formatNumber(left) + '원') + '</p>';
+    }
+    // 금액 큰 순. 원래 자리(i)를 들고 다녀야 고칠 때 맞는 항목을 찾는다
+    var rows = m.items.map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) { return b.x.a - a.x.a || a.i - b.i; });
+    if (n || ui.lmItem === m.id + '|new') {
+      html += '<ul class="lm-items">' + rows.map(function (r) {
+        if (ui.lmItem === m.id + '|' + r.i) return lmItemForm(m, r.i);
+        return '<li><button type="button" class="lm-item" data-action="lm-item" data-id="' + id + '" data-i="' + r.i + '"><span>' + escapeHtml(r.x.t) + '</span><strong>' + formatNumber(r.x.a) + '</strong></button></li>';
+      }).join('') + (ui.lmItem === m.id + '|new' ? lmItemForm(m, 'new') : '') + '</ul>';
+    }
+    if (!m.budget && n) html += '<div class="lm-row lm-total"><span>합계 · ' + n + '건</span><strong>' + formatNumber(sum) + '원</strong></div>';
+    if (ui.lmItem !== m.id + '|new') html += '<button type="button" class="link-btn lm-add" data-action="lm-item-add" data-id="' + id + '">＋ 항목 추가</button>';
+    return html + '</section>';
+  }
   function ledgerMemoHtml() {
+    var memos = state.ledgerMemos;
+    if (ui.lmSel && !lmFind(ui.lmSel)) ui.lmSel = null;
     var html = '<div class="lm">';
     if (ui.lmEdit === 'new') html += '<section class="ledger-card lm-card">' + lmMemoForm(null) + '</section>';
-    if (!state.ledgerMemos.length && ui.lmEdit !== 'new') html += '<p class="ledger-empty lm-empty">지원금 정산, 선물 목록처럼 따로 적어 둘 것을 메모해 보세요.</p>';
-    state.ledgerMemos.forEach(function (m) {
-      var sum = lmSum(m), n = m.items.length, id = escapeHtml(m.id);
-      html += '<section class="ledger-card lm-card" aria-label="' + escapeHtml(m.title) + '">';
-      if (ui.lmEdit === m.id) html += lmMemoForm(m);
-      else html += '<div class="lm-head"><h3 class="lm-title">' + escapeHtml(m.title) + '</h3><button type="button" class="icon-btn lm-pen" data-action="lm-edit" data-id="' + id + '" aria-label="' + escapeHtml(m.title) + ' 제목·받은 돈 고치기">' + svgIcon('pen', 16) + '</button></div>';
-      if (m.budget) {
-        var left = m.budget - sum, r = sum / m.budget, tone = left < 0 ? 'is-over' : r >= 0.9 ? 'is-warn' : '';
-        html += '<div class="lm-row"><span>받은 돈</span><strong>' + formatNumber(m.budget) + '원</strong></div>' +
-          '<div class="lm-row"><span>쓴 돈 · ' + n + '건</span><strong>' + formatNumber(sum) + '원</strong></div>' +
-          '<div class="lm-bar ' + tone + '" role="progressbar" aria-label="받은 돈 중 쓴 비율" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.min(100, Math.round(r * 100)) + '"><span style="width:' + Math.min(100, r * 100) + '%"></span></div>' +
-          '<p class="lm-pill ' + (left < 0 ? 'is-over' : 'is-left') + '">' + (left < 0 ? formatNumber(-left) + '원 넘었어요' : '남은 돈 ' + formatNumber(left) + '원') + '</p>';
-      }
-      // 금액 큰 순. 원래 자리(i)를 들고 다녀야 고칠 때 맞는 항목을 찾는다
-      var rows = m.items.map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) { return b.x.a - a.x.a || a.i - b.i; });
-      var open = !!(ui.lmOpen && ui.lmOpen[m.id]), editing = ui.lmItem && ui.lmItem.indexOf(m.id + '|') === 0;
-      var shown = open || editing ? rows : rows.slice(0, LM_PEEK);
-      if (n || ui.lmItem === m.id + '|new') {
-        html += '<ul class="lm-items">' + shown.map(function (r) {
-          if (ui.lmItem === m.id + '|' + r.i) return lmItemForm(m, r.i);
-          return '<li><button type="button" class="lm-item" data-action="lm-item" data-id="' + id + '" data-i="' + r.i + '"><span>' + escapeHtml(r.x.t) + '</span><strong>' + formatNumber(r.x.a) + '</strong></button></li>';
-        }).join('') + (ui.lmItem === m.id + '|new' ? lmItemForm(m, 'new') : '') + '</ul>';
-      }
-      if (rows.length > LM_PEEK && !editing) html += '<button type="button" class="lm-more" data-action="lm-more" data-id="' + id + '" aria-expanded="' + open + '">' + (open ? '접기 ⌃' : '… ' + (rows.length - LM_PEEK) + '건 더 보기 ⌄') + '</button>';
-      if (!m.budget && n) html += '<div class="lm-row lm-total"><span>합계 · ' + n + '건</span><strong>' + formatNumber(sum) + '원</strong></div>';
-      if (ui.lmItem !== m.id + '|new') html += '<button type="button" class="link-btn lm-add" data-action="lm-item-add" data-id="' + id + '">＋ 항목 추가</button>';
-      html += '</section>';
-    });
-    if (ui.lmEdit !== 'new') html += '<button type="button" class="lm-new" data-action="lm-new">＋ 새 메모</button>';
+    if (!memos.length && ui.lmEdit !== 'new') html += '<p class="ledger-empty lm-empty">지원금 정산, 선물 목록처럼 따로 적어 둘 것을 메모해 보세요.</p>';
+    var cells = memos.map(lmTileHtml);
+    if (ui.lmEdit !== 'new') cells.push('<button type="button" class="lm-tile lm-tile--new" data-action="lm-new">＋ 새 메모</button>');
+    // 고른 메모는 그 타일이 있는 줄 바로 아래에 한 줄 전체로
+    var si = -1; memos.forEach(function (m, i) { if (m.id === ui.lmSel) si = i; });
+    if (si !== -1) cells.splice(Math.min(cells.length, Math.floor(si / 2) * 2 + 2), 0, lmCardHtml(memos[si]));
+    if (cells.length) html += '<div class="lm-grid">' + cells.join('') + '</div>';
     return html + '</div>';
   }
   function lmRender(focusSel) {
@@ -3549,7 +3573,7 @@ datesSorted().forEach(function (d) {
       if (state.ledgerMemos.length >= LM_MAX) { showToast('메모는 ' + LM_MAX + '개까지 만들 수 있어요.'); return; }
       var nm = { id: uid(), title: title, budget: bp.value || 0, items: [], by: myName(), at: Date.now() };
       state.ledgerMemos.unshift(nm);
-      ui.lmEdit = null; ui.lmItem = nm.id + '|new';
+      ui.lmEdit = null; ui.lmSel = nm.id; ui.lmItem = nm.id + '|new';
       saveState(); lmRender('#lm-ia');
       return;
     }
@@ -3565,8 +3589,6 @@ datesSorted().forEach(function (d) {
     if (parts[1] === 'new') {
       if (m.items.length >= LM_ITEM_MAX) { showToast('항목은 ' + LM_ITEM_MAX + '개까지 적을 수 있어요.'); return; }
       m.items.push({ a: ap.value, t: t });
-      if (!ui.lmOpen) ui.lmOpen = {};
-      if (m.items.length > LM_PEEK) ui.lmOpen[m.id] = true; // 방금 적은 항목이 접혀서 안 보이는 일이 없게
       m.at = Date.now(); saveState(); lmRender('#lm-ia'); // 이어서 다음 항목을 적을 수 있게 칸을 그대로 둔다
       return;
     }
@@ -3591,16 +3613,18 @@ datesSorted().forEach(function (d) {
   function lmClick(b) {
     var a = b.dataset.action, id = b.dataset.id;
     if (a === 'lm-new') { ui.lmEdit = 'new'; ui.lmItem = null; lmRender('#lm-title'); return true; }
-    if (a === 'lm-edit') { ui.lmEdit = id; ui.lmItem = null; lmRender('#lm-title'); return true; }
+    if (a === 'lm-edit') { ui.lmSel = id; ui.lmEdit = id; ui.lmItem = null; lmRender('#lm-title'); return true; }
     if (a === 'lm-cancel') { ui.lmEdit = null; ui.lmItem = null; renderLedger(); return true; }
     if (a === 'lm-del') { lmDelMemo(id); return true; }
     if (a === 'lm-item') { ui.lmItem = id + '|' + b.dataset.i; ui.lmEdit = null; lmRender('#lm-ia'); return true; }
     if (a === 'lm-item-add') { ui.lmItem = id + '|new'; ui.lmEdit = null; lmRender('#lm-ia'); return true; }
     if (a === 'lm-item-del') { lmDelItem(id, parseInt(b.dataset.i, 10)); return true; }
-    if (a === 'lm-more') { if (!ui.lmOpen) ui.lmOpen = {}; ui.lmOpen[id] = !ui.lmOpen[id]; renderLedger(); var mb = ledgerMoreBtn(id); if (mb) mb.focus({ preventScroll: true }); return true; }
+    if (a === 'lm-sel') { var was = ui.lmSel === id; ui.lmSel = was ? null : id; ui.lmEdit = null; ui.lmItem = null; renderLedger();
+      var t = was ? document.querySelector('.lm-tile[data-id="' + cssEsc(id) + '"]') : document.querySelector('.lm-open');
+      if (t) { if (was) t.focus({ preventScroll: true }); else t.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      return true; }
     return false;
   }
-  function ledgerMoreBtn(id) { return document.querySelector('[data-action="lm-more"][data-id="' + cssEsc(id) + '"]'); }
 
   /* ---------- 가계부 월별 리포트 (기록에서 바로 계산) ---------- */
   function ledgerAgg(list, upto) {
