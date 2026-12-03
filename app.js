@@ -2512,6 +2512,7 @@ datesSorted().forEach(function (d) {
     moon: '<path d="M20 14.6A8.2 8.2 0 1 1 9.4 4a6.6 6.6 0 0 0 10.6 10.6z"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
     bath: '<path d="M3 12h18v1.5a5.5 5.5 0 0 1-5.5 5.5h-7A5.5 5.5 0 0 1 3 13.5z"/><path d="M6 12V6.2A2.2 2.2 0 0 1 10 5M7 19l-1 2M17 19l1 2"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20.5 20.5l-4.5-4.5"/>',
     chart: '<path d="M4 20h16M7 16.5v-5M12 16.5V6M17 16.5V9.5"/>',
     heartPulse: '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/><path d="M3.2 12h6.3l.5-1 2 4.5 2-7 1.5 3.5h5.3"/>',
     babyFace: '<path d="M9 12h.01M15 12h.01"/><path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/><path d="M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/>',
@@ -3341,7 +3342,8 @@ datesSorted().forEach(function (d) {
       '<button type="button" class="icon-btn" data-action="ledger-month" data-by="-1" aria-label="이전 달">' + svgIcon('back', 18) + '</button>' +
       '<h2 class="ledger-month__label" aria-live="polite">' + monthLabel(m) + '</h2>' +
       '<button type="button" class="icon-btn" data-action="ledger-month" data-by="1" aria-label="다음 달">' + svgIcon('next', 18) + '</button>' +
-      (m !== currentMonth() ? '<button type="button" class="btn btn--small ledger-month__today" data-action="ledger-month" data-by="0">이번 달</button>' : '') + '</div>';
+      (m !== currentMonth() ? '<button type="button" class="btn btn--small ledger-month__today" data-action="ledger-month" data-by="0">이번 달</button>' : '') +
+      '<button type="button" class="icon-btn lg-find" data-action="ledger-find" aria-label="가계부 검색">' + svgIcon('search', 20) + '</button></div>';
     html += '<div class="lg-tabs" role="tablist">' + [['cal', '달력'], ['list', '내역'], ['plan', '반복·할부'], ['report', '리포트']].map(function (t) {
       return '<button type="button" role="tab" class="lg-tab' + (tab === t[0] ? ' is-active' : '') + '" data-action="ledger-tab" data-tab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + '</button>';
     }).join('') + '</div>';
@@ -8254,6 +8256,10 @@ datesSorted().forEach(function (d) {
           case 'rp-copy': copyText(b.dataset.text, b.dataset.label); break;
           case 'rp-push-on': pushEnable(); break;
           case 'rp-push-off': pushDisable(); break;
+          case 'ledger-find': // 어느 탭에서든 돋보기 → 내역 탭의 검색 칸으로 바로
+            ui.ledgerTab = 'list'; renderLedger();
+            var sf = $('#ledger-search'); if (sf) { sf.scrollIntoView({ block: 'center', behavior: 'smooth' }); sf.focus({ preventScroll: true }); }
+            break;
           case 'ledger-tab': ui.ledgerTab = b.dataset.tab; renderLedger(); var tb = ledgerView.querySelector('[data-action="ledger-tab"][data-tab="' + b.dataset.tab + '"]'); if (tb) tb.focus({ preventScroll: true }); break;
           case 'rec-add': ui.ledgerPresetRep = 'm'; openLedgerForm(null); break;
           case 'rec-edit': ui.recEdit = b.dataset.id; renderLedger(); var rf = ledgerView.querySelector('.rec-form input[name="text"]'); if (rf) rf.focus(); break;

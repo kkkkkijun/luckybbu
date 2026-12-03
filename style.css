@@ -1194,6 +1194,8 @@ body { padding-left: max(var(--gutter), env(safe-area-inset-left, 0px)); padding
 .ledger-month { display: flex; align-items: center; gap: 4px; margin: 4px 0 10px; }
 .ledger-month__label { margin: 0; font-size: 1.05rem; min-width: 7.5em; text-align: center; }
 .ledger-month__today { margin-left: auto; }
+.lg-find { margin-left: auto; color: var(--text); }
+.ledger-month__today + .lg-find { margin-left: 2px; }
 .ledger-sum { background: var(--mint-soft); border: 1px solid #CDEFE0; border-radius: 18px; padding: 16px; display: grid; gap: 8px; }
 .ledger-sum__label { margin: 0; font-size: 0.82rem; font-weight: 600; color: var(--mint-ink); }
 .ledger-sum__num { margin: -4px 0 0; font-size: 1.9rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
