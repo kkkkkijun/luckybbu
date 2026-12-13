@@ -2611,7 +2611,7 @@ datesSorted().forEach(function (d) {
         var fb = faBrief(), fl = fb ? FA_LV[fb.A.level] : null;
         html = '<button type="button" class="mb-tile mb-tile--wide" data-action="mb-open" data-target="feeding" data-label="수유분석">' +
           '<span class="mb-tile__icon">' + svgIcon('bottle', 28) + '</span><span class="mb-tile__txt"><span class="mb-tile__label">수유분석</span>' +
-          '<span class="mb-tile__meta">' + (fb && fb.A.td.formulaN ? '오늘 분유 ' + faMl(fb.today) + (fb.ref ? ' · 참고량 ' + faMl(fb.ref) : '') : '체중 기반 참고량 · 수유·배변 패턴') + '</span></span>' +
+          '<span class="mb-tile__meta">' + (fb && fb.A.td.formulaN ? '오늘 분유 ' + faMl(fb.today) + (fb.A.ref ? ' · 참고 ' + faRefText(fb.A.ref) : '') : '체중 기반 참고량 · 수유·배변 패턴') + '</span></span>' +
           (fl ? '<span class="fa-chip fa-chip--' + fl.c + '">' + fl.t + '</span>' : '') + '</button>' + html;
       }
       grid.innerHTML = html;
@@ -7019,7 +7019,7 @@ datesSorted().forEach(function (d) {
      - 기준과 출처는 FA_GUIDE 한곳에서 관리한다. 서로 다른 기관의 수치를 섞어 계산하지 않는다. */
   var FA_GUIDE = {
     version: '2026-12-13',
-    refPerKg: 150,      // 하루 참고량 = 몸무게(kg) × 150ml — luckybbu 기본 참고식(건강한 만삭아·분유 수유 전제)
+    refLo: 170, refHi: 180, // 하루 참고 범위 = 몸무게(kg) × 170~180ml — luckybbu 기본 참고식(건강한 만삭아·분유 수유 전제)
     appMax: 1000,       // 서비스 상단 참고치(수유 금지 기준 아님)
     aapMax: 960,        // AAP: 24시간 평균 약 32oz(960ml)를 넘지 않게
     band: 0.2,          // '참고 범위 내' 표시 폭 ±20% (서비스 표시 기준, 의학 기준 아님)
@@ -7037,8 +7037,8 @@ datesSorted().forEach(function (d) {
         used: '하루 상단 참고치(평균 약 960ml), 월령별 1회량(첫 주 30~60ml · 첫 달 90~120ml · 6개월 180~240ml), 첫 달 3~4시간 간격, 첫 몇 주 4~5시간 넘게 자면 깨워 먹이기, 배부름 신호를 보면 멈추기' },
       { org: '영국 NHS', title: 'Formula milk: common questions', date: '2023-09-08 검토 (다음 검토 예정일 2026-09-08 지남)', url: 'https://www.nhs.uk/baby/breastfeeding-and-bottle-feeding/bottle-feeding/formula-milk-questions/',
         used: '생후 며칠 뒤부터 하루 6번 정도 젖은 기저귀, 아기가 원할 때 먹이고 다 먹이려 하지 않기' },
-      { org: 'luckybbu 기본값', title: '체중 기반 하루 참고량 = 몸무게(kg) × 150ml', date: '서비스 기준',
-        used: '건강한 만삭아 분유 수유 전제. 참고로 AAP 평균치(파운드당 약 75ml)는 kg당 약 165ml — 계산에 섞지 않음' }
+      { org: 'luckybbu 기본값', title: '체중 기반 하루 참고 범위 = 몸무게(kg) × 170~180ml', date: '서비스 기준',
+        used: '건강한 만삭아 분유 수유 전제. 참고로 AAP 평균치(파운드당 약 75ml)는 kg당 약 165ml — 계산에 섞지 않음. 몸무게가 약 5.6kg를 넘으면 범위 위쪽이 하루 상단 참고치(1,000ml)보다 커져요' }
     ]
   };
   var FA_LV = { consult: { t: '상담 권장', c: 'consult', r: 4 }, watch: { t: '관찰 필요', c: 'watch', r: 3 }, ok: { t: '참고 범위 내', c: 'ok', r: 2 }, progress: { t: '기록 진행 중', c: 'progress', r: 1 }, limited: { t: '분석 제한', c: 'limited', r: 0 } };
@@ -7097,11 +7097,16 @@ datesSorted().forEach(function (d) {
   }
   // 하루 참고량과 그 근거. 과거 날짜는 그날 기준으로 가장 최근 몸무게를 쓴다
   function faRefFor(iso, ctx) {
-    if (state.feedPlan && state.feedPlan.ml) return { ml: state.feedPlan.ml, src: 'plan' };
+    if (state.feedPlan && state.feedPlan.ml) return { ml: state.feedPlan.ml, lo: state.feedPlan.ml, hi: state.feedPlan.ml, src: 'plan' };
     var w = faWeightAt(iso);
     if (!w) return null;
-    return { ml: Math.round(w.weight * FA_GUIDE.refPerKg), src: 'weight', w: w };
+    var lo = Math.round(w.weight * FA_GUIDE.refLo), hi = Math.round(w.weight * FA_GUIDE.refHi);
+    return { ml: lo, lo: lo, hi: hi, src: 'weight', w: w };
   }
+  // 범위와 견준 비율: 범위 안이면 1, 아래면 양/아래쪽, 위면 양/위쪽
+  function faRel(ml, r) { return ml < r.lo ? ml / r.lo : ml > r.hi ? ml / r.hi : 1; }
+  function faRefText(r) { return r.lo === r.hi ? faMl(r.lo) : formatNumber(r.lo) + '~' + faMl(r.hi); }
+  function faRelText(x) { var p = Math.round((x - 1) * 100); return p === 0 ? '참고 범위 안이에요' : '참고 범위보다 ' + Math.abs(p) + '% ' + (p < 0 ? '적어요' : '많아요'); }
   // AAP 월령별 1회량 안내(체중식과 섞지 않고 따로 보여 준다)
   function faPerFeedGuide(ageD) {
     if (ageD === null) return null;
@@ -7128,7 +7133,8 @@ datesSorted().forEach(function (d) {
     // 몸무게
     var w = faWeightAt(today);
     A.weight = w; A.weightAge = w ? Math.round((dateOf(today) - dateOf(w.date)) / 86400000) : null;
-    A.calc = w ? Math.round(w.weight * FA_GUIDE.refPerKg) : null;
+    A.calc = w ? Math.round(w.weight * FA_GUIDE.refLo) : null;
+    A.calcHi = w ? Math.round(w.weight * FA_GUIDE.refHi) : null;
     // 체중식을 쓰지 않는 이유(있으면 '분석 제한')
     var why = [];
     if (state.feedPlan && state.feedPlan.ml) { /* 의료진 지침 우선 */ }
@@ -7158,11 +7164,11 @@ datesSorted().forEach(function (d) {
     if (A.ref) {
       // 끝난 날(최근 3일)만으로 판단. 오늘은 '기록 진행 중'
       var rs = [];
-      past.slice(0, 3).forEach(function (d) { if (!mlDay(d)) return; var r = faRefFor(d.iso); if (r) rs.push(d.ml / r.ml); });
+      past.slice(0, 3).forEach(function (d) { if (!mlDay(d)) return; var r = faRefFor(d.iso); if (r) rs.push(faRel(d.ml, r)); });
       A.ratio3 = rs.length ? rs.reduce(function (a, b) { return a + b; }, 0) / rs.length : null;
       if (A.ratio3 === null) { sA = td.feedN ? 'progress' : 'limited'; msgA = '끝난 날의 분유량 기록이 아직 없어요'; }
-      else if (Math.abs(A.ratio3 - 1) <= FA_GUIDE.band) { sA = 'ok'; msgA = '최근 ' + A.avg3.n + '일 평균이 참고량의 ' + Math.round(A.ratio3 * 100) + '%예요'; }
-      else { sA = 'watch'; msgA = '최근 ' + A.avg3.n + '일 평균이 참고량의 ' + Math.round(A.ratio3 * 100) + '%예요'; }
+      else if (Math.abs(A.ratio3 - 1) <= FA_GUIDE.band) { sA = 'ok'; msgA = '최근 ' + A.avg3.n + '일 평균이 ' + faRelText(A.ratio3); }
+      else { sA = 'watch'; msgA = '최근 ' + A.avg3.n + '일 평균이 ' + faRelText(A.ratio3); }
     } else { msgA = why.join(' · ') || '분석할 기록이 부족해요'; }
     // 상단 참고치: 끝난 날 기준(최근 7일)
     A.overMax = past.slice(0, 7).filter(function (d) { return d.ml > FA_GUIDE.appMax; });
@@ -7290,7 +7296,7 @@ datesSorted().forEach(function (d) {
       var per = cnt.v ? A.avg3.v / faAvg(A.past.slice(0, 3), function (d) { return d.mlN; }, function (d) { return d.formulaN > 0 && d.mlN === d.formulaN; }).v : null;
       add(['ok', 'watch', 'consult'].indexOf(A.sections.intake.lv) !== -1 ? A.sections.intake.lv : 'info', '최근 수유',
         '분유는 하루 평균 ' + faMl(A.avg3.v) + ', 수유 ' + blNum(cnt.v) + '회' + (per ? ', 1회 평균 ' + faMl(per) : '') + '였어요.' +
-        (A.ref && A.ratio3 !== null && A.ratio3 !== undefined ? ' 참고량 ' + faMl(A.ref.ml) + '의 ' + Math.round(A.ratio3 * 100) + '%예요.' : ''),
+        (A.ref && A.ratio3 !== null && A.ratio3 !== undefined ? (A.refSrc === 'plan' ? ' 의료진 지침 ' : ' 참고 범위 ') + faRefText(A.ref) + ' 기준으로 ' + faRelText(A.ratio3) + '.' : ''),
         faRangeText(A.avg3.from, A.avg3.to) + ' · 끝난 ' + A.avg3.n + '일');
     } else if (A.type === 'breast') {
       add('info', '최근 수유', '직접 모유 수유는 ml로 알 수 없어 횟수와 간격, 기저귀로 살펴봐요.' + (A.cnt7.n ? ' 최근 7일 하루 평균 ' + blNum(A.cnt7.v) + '회 수유했어요.' : ''), A.cnt7.n ? faRangeText(A.cnt7.from, A.cnt7.to) : '');
@@ -7337,16 +7343,16 @@ datesSorted().forEach(function (d) {
   function faChip(lv) { if (!FA_LV[lv]) return ''; return '<span class="fa-chip fa-chip--' + FA_LV[lv].c + '">' + FA_LV[lv].t + '</span>'; }
   function faBarsHtml(A) {
     var n = A.range, days = [], max = 0;
-    for (var i = n - 1; i >= 0; i--) { var iso = isoOf(addDays(dateOf(A.today), -i)); var d = faDayOf(A.ix, iso), r = faRefFor(iso); days.push({ d: d, ref: r && !A.refWhy.length ? r.ml : 0 }); max = Math.max(max, d.ml, r && !A.refWhy.length ? r.ml : 0); }
+    for (var i = n - 1; i >= 0; i--) { var iso = isoOf(addDays(dateOf(A.today), -i)); var d = faDayOf(A.ix, iso), r = faRefFor(iso), ok = r && !A.refWhy.length; days.push({ d: d, ref: ok ? r.lo : 0, refHi: ok ? r.hi : 0 }); max = Math.max(max, d.ml, ok ? r.hi : 0); }
     if (!max) return '<p class="fa-empty">이 기간에는 분유량 기록이 없어요.</p>';
     max = Math.ceil(max / 100) * 100;
     var step = n <= 7 ? 1 : n <= 14 ? 2 : 5;
     return '<div class="fa-bars" role="img" aria-label="날짜별 분유량' + (A.ref ? '과 참고량' : '') + '">' + days.map(function (x, i) {
-      var today = x.d.iso === A.today, h = x.d.ml / max * 100, rh = x.ref / max * 100, miss = x.d.formulaN > x.d.mlN;
+      var today = x.d.iso === A.today, h = x.d.ml / max * 100, rh = x.ref / max * 100, rhh = Math.max(0.8, (x.refHi - x.ref) / max * 100), miss = x.d.formulaN > x.d.mlN;
       var lab = (i % step === 0 || today) ? (today ? '오늘' : String(dateOf(x.d.iso).getDate())) : '';
-      return '<div class="fa-bar' + (today ? ' is-today' : '') + (miss ? ' is-miss' : '') + '" title="' + faMd(x.d.iso) + ' ' + faMl(x.d.ml) + (x.ref ? ' / 참고 ' + faMl(x.ref) : '') + (miss ? ' · 양 안 적은 분유 있음' : '') + '">' +
-        '<span class="fa-bar__col"><i style="height:' + h.toFixed(1) + '%"></i>' + (x.ref ? '<b style="bottom:' + rh.toFixed(1) + '%"></b>' : '') + '</span><small>' + lab + '</small></div>';
-    }).join('') + '</div><p class="fa-legend"><span class="fa-key fa-key--ml"></span>분유량' + (A.ref ? ' <span class="fa-key fa-key--ref"></span>그날 참고량' : '') + ' <span class="fa-key fa-key--today"></span>오늘(진행 중) · 최대 ' + faMl(max) + '</p>';
+      return '<div class="fa-bar' + (today ? ' is-today' : '') + (miss ? ' is-miss' : '') + '" title="' + faMd(x.d.iso) + ' ' + faMl(x.d.ml) + (x.ref ? ' / 참고 ' + faRefText({ lo: x.ref, hi: x.refHi }) : '') + (miss ? ' · 양 안 적은 분유 있음' : '') + '">' +
+        '<span class="fa-bar__col"><i style="height:' + h.toFixed(1) + '%"></i>' + (x.ref ? '<b style="bottom:' + rh.toFixed(1) + '%;height:' + rhh.toFixed(1) + '%"></b>' : '') + '</span><small>' + lab + '</small></div>';
+    }).join('') + '</div><p class="fa-legend"><span class="fa-key fa-key--ml"></span>분유량' + (A.ref ? ' <span class="fa-key fa-key--ref"></span>그날 참고 범위' : '') + ' <span class="fa-key fa-key--today"></span>오늘(진행 중) · 최대 ' + faMl(max) + '</p>';
   }
   function faCountBarsHtml(A, pick, cls, label) {
     var n = A.range, days = [], max = 0;
@@ -7411,26 +7417,26 @@ datesSorted().forEach(function (d) {
     // 상단 요약
     var ageTxt = A.ageD === null ? '태어난 날 미입력' : '생후 ' + (A.ageD + 1) + '일';
     var wTxt = A.weight ? formatKg(A.weight.weight) : '—', wSub = A.weight ? faMd(A.weight.date) + ' 측정 · ' + (A.weightAge === 0 ? '오늘' : A.weightAge + '일 전') : '성장 기록에 입력';
-    var refTxt = A.ref ? faMl(A.ref.ml) : '—';
+    var refTxt = A.ref ? faRefText(A.ref) : '—';
     var lead = A.insights.filter(function (x) { return x.lv !== 'info'; })[0];
     html += '<section class="card fa-hero fa-hero--' + FA_LV[A.level].c + '"><div class="fa-hero__top">' + faChip(A.level) + '<span class="mut">' + ageTxt + ' · ' + A.typeText + '</span></div>' +
       '<p class="fa-hero__line">' + (A.level === 'progress' ? '오늘 기록이 쌓이는 중이에요. 하루가 끝나면 비교해 드려요.' : lead ? escapeHtml(lead.text) : '기록이 더 쌓이면 분석해 드려요.') + '</p>' +
-      '<div class="fa-stats">' + faStat('오늘 분유', td.formulaN ? faMl(td.ml) : '—', td.feedN ? '수유 ' + td.feedN + '회 · 진행 중' + (td.formulaN ? '' : ' · 분유 없음') : '아직 기록 없음') + faStat('하루 참고량', refTxt, A.refSrc === 'plan' ? '의료진 지침' : A.ref ? '몸무게 × ' + FA_GUIDE.refPerKg : '계산 안 함') + faStat('몸무게', wTxt, wSub) + '</div></section>';
+      '<div class="fa-stats">' + faStat('오늘 분유', td.formulaN ? faMl(td.ml) : '—', td.feedN ? '수유 ' + td.feedN + '회 · 진행 중' + (td.formulaN ? '' : ' · 분유 없음') : '아직 기록 없음') + faStat(A.refSrc === 'plan' ? '하루 참고량' : '하루 참고 범위', refTxt, A.refSrc === 'plan' ? '의료진 지침' : A.ref ? '몸무게 × ' + FA_GUIDE.refLo + '~' + FA_GUIDE.refHi : '계산 안 함') + faStat('몸무게', wTxt, wSub) + '</div></section>';
     var range = '<div class="fa-range" role="group" aria-label="기간">' + [7, 14, 30].map(function (n) { return '<button type="button" class="fa-range__btn' + (A.range === n ? ' is-on' : '') + '" data-action="fa-range" data-n="' + n + '" aria-pressed="' + (A.range === n) + '">' + n + '일</button>'; }).join('') + '</div>';
     // 1. 오늘
-    var pct = A.ref && td.ml ? Math.round(td.ml / A.ref.ml * 100) : null;
+    var pct = A.ref && td.ml ? Math.round(td.ml / A.ref.lo * 100) : null;
     var body1 = '<div class="fa-stats fa-stats--4">' + faStat('오늘 누적', td.formulaN ? faMl(td.ml) : '—', td.mlN < td.formulaN ? '양 안 적은 분유 ' + (td.formulaN - td.mlN) + '회' : '') + faStat('수유', td.feedN + '회', (td.breastN ? '모유 ' + td.breastN + ' · ' : '') + '분유 ' + td.formulaN) +
       faStat('1회 평균', td.mlN ? faMl(td.ml / td.mlN) : '—', '분유 기준') + faStat('최근 24시간', A.last24.mlN ? faMl(A.last24.ml) : '—', A.last24.n + '회') + '</div>' +
-      (A.ref ? '<div class="fa-prog"><div class="fa-prog__bar"><i style="width:' + Math.min(100, pct || 0) + '%"></i></div><p>참고량 ' + faMl(A.ref.ml) + ' 중 ' + (pct || 0) + '% · <b>기록 진행 중</b> — 하루가 끝나기 전에는 부족하다고 보지 않아요</p></div>' : '') +
+      (A.ref ? '<div class="fa-prog"><div class="fa-prog__bar"><i style="width:' + Math.min(100, pct || 0) + '%"></i></div><p>' + (A.ref.lo === A.ref.hi ? '참고량 ' + faMl(A.ref.lo) + ' 중 ' : '참고 범위 ' + faRefText(A.ref) + ' · 아래쪽 기준 ') + (pct || 0) + '% · <b>기록 진행 중</b> — 하루가 끝나기 전에는 부족하다고 보지 않아요</p></div>' : '') +
       '<p class="fa-line">마지막 수유 ' + (A.lastFeedT ? agoText(A.lastFeedT) + ' (' + timeStampOf(new Date(A.lastFeedT)) + ')' : '기록 없음') + '</p>';
     html += faSec('① 오늘의 수유', td.any ? 'progress' : null, body1);
     // 2. 체중 기반 참고량
     var plan = state.feedPlan, body2 = '';
     if (plan) body2 += '<p class="fa-plan"><b>의료진 지침 ' + faMl(plan.ml) + '</b>를 하루 참고량으로 쓰고 있어요' + (plan.note ? ' · ' + escapeHtml(plan.note) : '') + '. <button type="button" class="link-btn" data-action="fa-plan-clear">지우기</button></p>';
-    body2 += '<div class="fa-calc">' + (A.weight ? '<p><b>' + formatKg(A.weight.weight) + ' × ' + FA_GUIDE.refPerKg + 'ml = ' + faMl(A.calc) + '</b> <span class="mut">(몸무게 ' + faMd(A.weight.date) + ' 측정)</span></p>' : '<p class="mut">몸무게를 성장 기록에 넣으면 하루 참고량을 계산해요.</p>') +
+    body2 += '<div class="fa-calc">' + (A.weight ? '<p><b>' + formatKg(A.weight.weight) + ' × ' + FA_GUIDE.refLo + '~' + FA_GUIDE.refHi + 'ml = ' + formatNumber(A.calc) + '~' + faMl(A.calcHi) + '</b> <span class="mut">(몸무게 ' + faMd(A.weight.date) + ' 측정)</span></p>' : '<p class="mut">몸무게를 성장 기록에 넣으면 하루 참고량을 계산해요.</p>') +
       (A.weight && A.weightAge > FA_GUIDE.staleWeightDays ? '<p class="fa-warn-txt">몸무게를 잰 지 ' + A.weightAge + '일 지났어요. 그사이 자랐다면 참고량이 실제보다 적게 나와요.</p>' : '') +
       (A.refWhy.length && !plan ? '<p class="fa-limit">지금은 이 값을 기준으로 쓰지 않아요: ' + A.refWhy.join(' · ') + '.</p>' : '') +
-      (A.calc && A.calc > FA_GUIDE.aapMax ? '<p class="fa-warn-txt">계산값이 하루 상단 참고치(AAP 평균 약 960ml · 서비스 ' + faMl(FA_GUIDE.appMax) + ')보다 커요. 계산값을 목표로 삼지 말고 아기 신호에 맞춰 주세요. 계속 더 먹으려 하면 소아청소년과와 상의하세요.</p>' : '') + '</div>' +
+      (A.calcHi && A.calcHi > FA_GUIDE.aapMax ? '<p class="fa-warn-txt">계산 범위가 하루 상단 참고치(AAP 평균 약 960ml · 서비스 ' + faMl(FA_GUIDE.appMax) + ')보다 커요. 계산값을 목표로 삼지 말고 아기 신호에 맞춰 주세요. 계속 더 먹으려 하면 소아청소년과와 상의하세요.</p>' : '') + '</div>' +
       '<ul class="fa-ref">' + (faPerFeedGuide(A.ageD) ? '<li><span>1회량(AAP)</span><b>' + faPerFeedGuide(A.ageD) + '</b></li>' : '') +
       '<li><span>하루 상단</span><b>AAP 평균 약 960ml 이하 · 서비스 상단 ' + faMl(FA_GUIDE.appMax) + '</b></li>' +
       (A.avg7.n ? '<li><span>최근 평균</span><b>3일 ' + (A.avg3.n ? faMl(A.avg3.v) : '—') + ' · 7일 ' + faMl(A.avg7.v) + ' · 14일 ' + (A.avg14.n ? faMl(A.avg14.v) : '—') + '</b></li>' : '') +
@@ -7480,7 +7486,7 @@ datesSorted().forEach(function (d) {
   function faBrief() {
     if (!state.babyLog.length && !state.growth.length) return null;
     var A = faAnalyze(Date.now());
-    return { A: A, today: A.td.ml, ref: A.ref ? A.ref.ml : 0, pct: A.ref && A.td.ml ? Math.round(A.td.ml / A.ref.ml * 100) : null };
+    return { A: A, today: A.td.ml, ref: A.ref ? A.ref.lo : 0, pct: A.ref && A.td.ml ? Math.round(A.td.ml / A.ref.lo * 100) : null };
   }
   function faPortalCardHtml() {
     if (!state.birthDate) return '';
@@ -7493,7 +7499,7 @@ datesSorted().forEach(function (d) {
       '<span><small>생후</small><b>' + (A.ageD + 1) + '일</b></span>' +
       '<span><small>몸무게</small><b>' + (A.weight ? formatKg(A.weight.weight) : '—') + '</b></span>' +
       '<span><small>오늘 분유</small><b>' + (A.td.formulaN ? faMl(A.td.ml) : '—') + '</b></span>' +
-      '<span><small>참고량</small><b>' + (A.ref ? faMl(A.ref.ml) : '—') + '</b>' + (b.pct !== null ? '<em>' + b.pct + '% · 진행 중</em>' : '') + '</span>' +
+      '<span><small>참고량</small><b>' + (A.ref ? (A.ref.lo === A.ref.hi ? formatNumber(A.ref.lo) : formatNumber(A.ref.lo) + '~' + formatNumber(A.ref.hi)) : '—') + '</b>' + (A.ref ? '<em>ml' + (b.pct !== null ? ' · ' + b.pct + '%' : '') + '</em>' : '') + '</span>' +
       '</span></button>';
   }
   function saveFeedPlan(form) {
