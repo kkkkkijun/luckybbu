@@ -2735,7 +2735,28 @@ datesSorted().forEach(function (d) {
     }
     html += faPortalCardHtml();
     box.innerHTML = html;
+    var up = $('#portal-up'); if (up) up.innerHTML = portalUpcomingHtml();
     renderGoal();
+  }
+  // 포털 맨 위: 오늘부터 7일 안의 캘린더 일정(반복 · 음력 포함)을 가로 칩으로. 누르면 그 날짜의 캘린더로
+  var UP_DAYS = 7, UP_MAX = 12;
+  function portalUpcomingHtml() {
+    if (!(state.events || []).length) return '';
+    var today = todayStamp(), last = addDaysIso(today, UP_DAYS - 1), occ = {}, list = [];
+    [today.slice(0, 7), last.slice(0, 7)].forEach(function (ym) { if (occ[ym]) return; occ[ym] = calOccurrences(ym); });
+    Object.keys(occ).forEach(function (ym) { Object.keys(occ[ym]).forEach(function (iso) { if (iso < today || iso > last) return; occ[ym][iso].forEach(function (ev) { list.push({ iso: iso, ev: ev }); }); }); });
+    list.sort(function (a, b) { return a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : (a.ev.start || '') < (b.ev.start || '') ? -1 : (a.ev.start || '') > (b.ev.start || '') ? 1 : 0; });
+    var more = list.length - UP_MAX;
+    list = list.slice(0, UP_MAX);
+    var head = '<div class="up__head"><h2 class="up__t">다가오는 일정</h2><button type="button" class="up__all" data-action="go-calendar">전체 ›</button></div>';
+    if (!list.length) return head + '<button type="button" class="up__empty" data-action="go-calendar">앞으로 ' + UP_DAYS + '일 동안 일정이 없어요</button>';
+    return head + '<div class="up__row" role="list">' + list.map(function (x) {
+      var ev = x.ev, i = calWhoIdx(ev.who), d = dateOf(x.iso), n = Math.round((d - dateOf(today)) / 86400000);
+      var dd = n === 0 ? '오늘' : n === 1 ? '내일' : 'D-' + n, md = (d.getMonth() + 1) + '/' + d.getDate() + '(' + WEEKDAYS[d.getDay()] + ')';
+      return '<button type="button" class="up__chip" role="listitem" data-action="go-calendar" data-date="' + x.iso + '" aria-label="' + escapeHtml(md + ' ' + (ev.start || '종일') + ' ' + ev.title + ', ' + (ev.who || '함께') + ', ' + dd) + '">' +
+        '<span class="up__top"><span class="up__who" style="color:' + CAL_COLORS[i] + '"><i style="background:' + CAL_COLORS[i] + '"></i>' + escapeHtml(ev.who || '함께') + '</span><span class="up__dd' + (n <= 1 ? ' is-soon' : '') + '">' + dd + '</span></span>' +
+        '<b class="up__title">' + escapeHtml(ev.title) + '</b><small class="up__when">' + md + ' ' + (ev.start || '종일') + '</small></button>';
+    }).join('') + (more > 0 ? '<button type="button" class="up__chip up__chip--more" data-action="go-calendar">+' + more + '개</button>' : '') + '</div>';
   }
 
   /* ---------- 포털: 모으는 돈 목표 (원형 + 표, 아래 통장별 막대 · 시안 ②) ---------- */
@@ -8670,7 +8691,7 @@ datesSorted().forEach(function (d) {
       else if (a === 'go-home') setView('home');
       else if (a === 'go-portal') setView('portal');
       else if (a === 'go-ledger') setView('ledger');
-      else if (a === 'go-calendar') { ui.calMonth = ''; ui.calSel = ''; setView('calendar'); }
+      else if (a === 'go-calendar') { var gd = /^\d{4}-\d{2}-\d{2}$/.test(t.dataset.date || '') ? t.dataset.date : ''; ui.calMonth = gd ? gd.slice(0, 7) : ''; ui.calSel = gd; setView('calendar'); }
       else if (a === 'go-yun') { ui.yunDay = ''; setView('yun'); }
       else if (a === 'open-feeding') setView('feeding');
       else if (a === 'space-back') setView(ui.view === 'settings' && (ui.settingsFrom === 'ledger' || ui.settingsFrom === 'calendar') ? ui.settingsFrom : 'portal');

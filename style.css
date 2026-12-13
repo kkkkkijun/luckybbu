@@ -2487,3 +2487,22 @@ body[data-space="yun"] { padding-bottom: calc(24px + env(safe-area-inset-bottom,
 .mb-tile--wide .mb-tile__meta { text-align: left; }
 .bl-fa-link { margin-left: 6px; font-size: 0.78rem; }
 .fa-bar__col em { position: absolute; left: 0; right: 0; top: 2px; font-style: normal; font-size: 0.66rem; font-weight: 700; color: #9A4B33; text-align: center; }
+
+/* ---------- 포털: 다가오는 일정 (가로 칩) ---------- */
+.portal__up { align-self: stretch; margin-top: 14px; min-width: 0; }
+.portal__up:empty { display: none; }
+.up__head { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 8px; }
+.up__t { margin: 0; font-size: 0.95rem; font-weight: 700; }
+.up__all { min-height: 32px; padding: 0 4px; border: 0; background: none; font: inherit; font-size: 0.8rem; color: var(--muted); cursor: pointer; }
+.up__row { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 0 0 2px; }
+.up__row::-webkit-scrollbar { display: none; }
+.up__chip { flex: none; width: 148px; scroll-snap-align: start; display: grid; gap: 3px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 16px; background: #fff; font: inherit; color: var(--text); text-align: left; cursor: pointer; }
+.up__chip--more { width: auto; min-width: 64px; place-items: center; color: var(--muted); font-weight: 600; }
+.up__top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.up__who { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font-size: 0.72rem; font-weight: 700; filter: brightness(0.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.up__who i { flex: none; width: 7px; height: 7px; border-radius: 50%; }
+.up__dd { flex: none; padding: 2px 7px; border-radius: 99px; background: #F1EEEA; color: #6E6A66; font-size: 0.7rem; font-weight: 700; }
+.up__dd.is-soon { background: #FDE7EF; color: #B03A66; }
+.up__title { font-size: 0.9rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.up__when { font-size: 0.74rem; color: var(--muted); }
+.up__empty { width: 100%; min-height: 44px; border: 1px dashed var(--border); border-radius: 16px; background: #fff; font: inherit; font-size: 0.84rem; color: var(--muted); cursor: pointer; }
