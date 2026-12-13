@@ -2717,7 +2717,7 @@ datesSorted().forEach(function (d) {
       else if (d === 0) html += dcardHtml('baby', '오늘 축복이를 만나요', 'D-Day', shortDate(state.dueDate), BABY_ART, '');
       else {
         var born = 1 - d, bm = dayMilestones(state.dueDate, born, '탄생', function (y) { return y === 1 ? '돌' : y + '번째 생일'; });
-        html += dcardHtml('baby', '축복이와 만난 지', '+' + formatNumber(born) + '<span class="dcard__unit">일</span>', formatNoteDate(state.dueDate) + '부터', BABY_ART, mileTrackHtml(bm.start, bm.end, born, bm.miles));
+        html += dcardHtml('baby', '이도와 만난 지', '+' + formatNumber(born) + '<span class="dcard__unit">일</span>', formatNoteDate(state.dueDate) + '부터', BABY_ART, mileTrackHtml(bm.start, bm.end, born, bm.miles));
       }
     } else {
       html += '<button type="button" class="dday-empty" data-action="open-settings">출산 예정일을 넣으면 축복이 D-day가 보여요</button>';
