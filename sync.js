@@ -161,6 +161,7 @@
     doc.ledgerMemos = {};
     (s.ledgerMemos || []).forEach(function (m, i) { doc.ledgerMemos[m.id] = { title: m.title || '', budget: m.budget || 0, items: (m.items && m.items.length) ? m.items.map(function (x) { return { a: x.a, t: x.t }; }) : null, by: m.by || '', at: m.at || 0, order: i }; });
     doc.ledgerMemoSeeded = !!s.ledgerMemoSeeded;
+    doc.feedPlan = s.feedPlan && s.feedPlan.ml ? { ml: s.feedPlan.ml, note: s.feedPlan.note || '', at: s.feedPlan.at || 0, by: s.feedPlan.by || '' } : null;
     doc.anniversary = s.anniversary || '';
     doc.budget = typeof s.budget === 'number' ? s.budget : 0;
     doc.budgetFrom = s.budgetFrom && Object.keys(s.budgetFrom).length ? monthMap(s.budgetFrom) : null;
@@ -240,6 +241,7 @@
       menuSeeded: doc.menuSeeded === true,
       ledgerMemos: sortedEntries(doc.ledgerMemos).map(function (m) { return { id: m.id, title: m.title || '', budget: typeof m.budget === 'number' ? m.budget : 0, items: asArr(m.items).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { a: x.a, t: x.t || '' }; }), by: m.by || '', at: typeof m.at === 'number' ? m.at : 0 }; }),
       ledgerMemoSeeded: doc.ledgerMemoSeeded === true,
+      feedPlan: doc.feedPlan && typeof doc.feedPlan === 'object' && typeof doc.feedPlan.ml === 'number' ? { ml: doc.feedPlan.ml, note: doc.feedPlan.note || '', at: typeof doc.feedPlan.at === 'number' ? doc.feedPlan.at : 0, by: doc.feedPlan.by || '' } : null,
       meals: Object.keys(doc.meals || {}).sort().map(function (d) { var m = doc.meals[d] || {}; return { d: d, menu: m.menu || '', name: m.name || '', ing: asArr(m.ing).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { n: x.n || '', q: x.q || '', st: x.st || 'have', shop: x.shop || '' }; }), by: m.by || '', at: typeof m.at === 'number' ? m.at : 0 }; }),
       shop: Object.keys(doc.shop || {}).map(function (id) { var x = doc.shop[id] || {}; return { id: id, n: x.n || '', q: x.q || '', shop: x.shop || '', done: x.done === true, by: x.by || '', at: typeof x.at === 'number' ? x.at : 0 }; }).sort(function (a, b) { return a.at - b.at || (a.id < b.id ? -1 : 1); }),
       shopStores: doc.shopStores ? asArr(doc.shopStores).filter(function (t) { return typeof t === 'string'; }) : undefined,
@@ -302,6 +304,7 @@
     if (JSON.stringify(prev.shopStores || null) !== JSON.stringify(next.shopStores || null)) updates.shopStores = next.shopStores || null;
     if (!!prev.menuSeeded !== !!next.menuSeeded) updates.menuSeeded = !!next.menuSeeded;
     if (!!prev.ledgerMemoSeeded !== !!next.ledgerMemoSeeded) updates.ledgerMemoSeeded = !!next.ledgerMemoSeeded;
+    if (JSON.stringify(prev.feedPlan || null) !== JSON.stringify(next.feedPlan || null)) updates.feedPlan = next.feedPlan || null;
     if ((prev.memo || '') !== (next.memo || '')) updates.memo = next.memo || '';
     if (JSON.stringify(prev.spendTags || null) !== JSON.stringify(next.spendTags || null)) updates.spendTags = next.spendTags || null;
     if (JSON.stringify(prev.ledgerPays || null) !== JSON.stringify(next.ledgerPays || null)) updates.ledgerPays = next.ledgerPays || null;

@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="luckybbu">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="./style.css?v=20261204c">
+  <link rel="stylesheet" href="./style.css?v=20261213a">
 </head>
 <body>
   <a class="skip-link" href="#main-area">본문으로 건너뛰기</a>
@@ -315,6 +315,18 @@
   </section>
 
 
+  <!-- ===== 수유 분석 ===== -->
+  <section id="view-feeding" class="view feeding" role="region" aria-labelledby="feeding-title" hidden>
+    <div class="notes__head">
+      <div class="view-back">
+        <button type="button" class="btn btn--small" data-action="go-home" aria-label="홈으로">←</button>
+        <h2 id="feeding-title" class="notes__title">🍼 수유 분석</h2>
+      </div>
+    </div>
+    <p class="fa-disclaimer">기록으로 계산한 참고용 정보예요 · 진단이 아니에요</p>
+    <div id="feeding-body" class="baby-body"></div>
+  </section>
+
   <!-- ===== 출산 당일 할 일 ===== -->
   <section id="view-birthday" class="view birthday" role="region" aria-labelledby="birthday-title" hidden>
     <div class="notes__head">
@@ -441,9 +453,9 @@
     <button type="button" class="toast__close" id="toast-close" aria-label="알림 닫기">×</button>
   </div>
 
-  <script src="./firebase-config.js?v=20261204c"></script>
-  <script src="./app.js?v=20261204c"></script>
-  <script src="./sync.js?v=20261204c"></script>
+  <script src="./firebase-config.js?v=20261213a"></script>
+  <script src="./app.js?v=20261213a"></script>
+  <script src="./sync.js?v=20261213a"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
