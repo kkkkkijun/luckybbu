@@ -2913,8 +2913,7 @@ datesSorted().forEach(function (d) {
     var id = escapeHtml(a.id), isDefault = ACC_DEFAULTS.some(function (d) { return d.id === a.id; });
     var info = accInfo(a);
     return '<div class="goal-acc-row" data-acc="' + id + '">' +
-      '<div class="acc-order"><span class="acc-order__grip" aria-hidden="true">⠿</span><span class="goal-acc__dot"></span><b class="acc-order__name"></b>' +
-      '<button type="button" data-action="goal-move" data-step="-1">↑</button><button type="button" data-action="goal-move" data-step="1">↓</button></div>' +
+      '<div class="acc-order"><button type="button" class="acc-order__grip" aria-keyshortcuts="ArrowUp ArrowDown">⠿</button><span class="goal-acc__dot"></span><b class="acc-order__name"></b></div>' +
       '<div class="goal-acc-row__head"><label class="goal-color"><input type="color" data-acc-field="color" value="' + accColor(a, i) + '" aria-label="' + escapeHtml(a.name || '새 통장') + ' 색상">색상</label>' +
       // 이름은 모든 통장에서 고칠 수 있다(예: '기준 적금' → '기준 청년도약계좌'). 기본 통장 세 개만 지울 수 없다
       '<label class="visually-hidden" for="acc-name-' + id + '">통장 이름</label><input type="text" id="acc-name-' + id + '" class="goal-acc-row__name-input" data-acc-field="name" maxlength="' + ACC_NAME_MAX + '" value="' + escapeHtml(a.name) + '" placeholder="통장 이름">' +
@@ -3010,7 +3009,7 @@ datesSorted().forEach(function (d) {
       '<div class="goal-form">' +
       '<div class="field"><label for="goal-title-input">목표 이름</label><input type="text" id="goal-title-input" maxlength="' + GOAL_TITLE_MAX + '" value="' + escapeHtml(g.title) + '" autocomplete="off"></div>' +
       '<div class="goal-order-head"><b>통장 목록</b><button type="button" id="goal-order-toggle" data-action="goal-order" aria-expanded="false" aria-controls="goal-acc-rows">통장 순서 변경</button></div>' +
-      '<p class="goal-order-help">왼쪽 손잡이를 끌거나 화살표로 옮긴 뒤 저장해 주세요.</p><span class="visually-hidden" id="goal-order-status" role="status"></span>' +
+      '<p class="goal-order-help">왼쪽 손잡이를 끌어 순서를 바꾼 뒤 저장해 주세요.</p><span class="visually-hidden" id="goal-order-status" role="status"></span>' +
       '<div class="goal-acc-rows" id="goal-acc-rows">' + goalDraft.map(accRowHtml).join('') + '</div>' +
       '<div class="goal-form__tools"><button type="button" class="goal-tool goal-tool--month" data-action="goal-month" id="goal-month-btn"></button>' +
       '<button type="button" class="goal-tool goal-tool--add" data-action="goal-acc-add">＋ 통장 추가</button></div>' +
@@ -3096,25 +3095,15 @@ datesSorted().forEach(function (d) {
       var row = $('#goal-acc-rows').children[i], name = a.name || '새 통장';
       row.querySelector('.acc-order__name').textContent = name;
       row.querySelector('.goal-acc__dot').style.background = accColor(a, i);
-      row.querySelector('[data-step="-1"]').setAttribute('aria-label', name + ' 위로 이동');
-      row.querySelector('[data-step="1"]').setAttribute('aria-label', name + ' 아래로 이동');
-    });
-    updateOrderButtons();
-  }
-  function updateOrderButtons() {
-    var box = $('#goal-acc-rows');
-    Array.prototype.forEach.call(box.children, function (row, i) {
-      row.querySelector('[data-step="-1"]').disabled = i === 0;
-      row.querySelector('[data-step="1"]').disabled = i === box.children.length - 1;
+      row.querySelector('.acc-order__grip').setAttribute('aria-label', name + ' 순서 변경, 위아래 방향키로 이동');
     });
   }
-  function moveAccount(row, to, button) {
+  function moveAccount(row, to, grip) {
     var box = row.parentNode, from = Array.prototype.indexOf.call(box.children, row);
     if (to < 0 || to >= goalDraft.length || to === from) return;
     goalDraft.splice(to, 0, goalDraft.splice(from, 1)[0]);
     box.insertBefore(row, box.children[to + (to > from ? 1 : 0)] || null);
-    updateOrderButtons();
-    if (button) (button.disabled ? row.querySelector('button:not(:disabled)') : button).focus({ preventScroll: true });
+    if (grip) grip.focus({ preventScroll: true });
     row.scrollIntoView({ block: 'nearest' });
     $('#goal-order-status').textContent = (goalDraft[to].name || '새 통장') + ' ' + (to + 1) + '번째';
   }
@@ -9100,14 +9089,16 @@ datesSorted().forEach(function (d) {
         else if (b.dataset.action === 'goal-close') closeGoal();
         else if (b.dataset.action === 'goal-month') goalMonthAdd();
         else if (b.dataset.action === 'goal-order') showAccountOrder(b.getAttribute('aria-expanded') !== 'true');
-        else if (b.dataset.action === 'goal-move') {
-          var row = b.closest('[data-acc]');
-          moveAccount(row, Array.prototype.indexOf.call(row.parentNode.children, row) + Number(b.dataset.step), b);
-        }
         else if (b.dataset.action === 'goal-acc-add') goalAccAdd();
         else if (b.dataset.action === 'goal-acc-del') goalAccDel(b.closest('[data-acc]').dataset.acc);
       });
       portalView.addEventListener('pointerdown', startAccountDrag);
+      portalView.addEventListener('keydown', function (e) {
+        if (!e.target.matches('.acc-order__grip') || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+        e.preventDefault();
+        var row = e.target.closest('[data-acc]');
+        moveAccount(row, Array.prototype.indexOf.call(row.parentNode.children, row) + (e.key === 'ArrowUp' ? -1 : 1), e.target);
+      });
       portalView.addEventListener('submit', function (e) { if (e.target.id === 'goal-form') { e.preventDefault(); saveGoal(); } });
       portalView.addEventListener('input', function (e) {
         if (!e.target.closest('#goal-form')) return;

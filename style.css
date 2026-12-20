@@ -2574,16 +2574,14 @@ body[data-space="yun"] { padding-bottom: calc(24px + env(safe-area-inset-bottom,
 
 .goal-order-head, .acc-order { display: flex; align-items: center; gap: 6px; font-size: .85rem; }
 .goal-order-head { justify-content: space-between; }
-.goal-order-head button, .acc-order button { border: 0; background: var(--gold-soft); color: var(--gold-ink); border-radius: 12px; cursor: pointer; font: inherit; font-weight: 600; }
+.goal-order-head button { border: 0; background: var(--gold-soft); color: var(--gold-ink); border-radius: 12px; cursor: pointer; font: inherit; font-weight: 600; }
 .goal-order-head button { padding: 0 14px; min-height: 42px; }
 .goal-order-head button[aria-expanded=true] { background: var(--gold-fill); }
 .goal-order-help, .acc-order, .is-ordering .goal-acc-row > :not(.acc-order), .is-ordering .goal-form__tools { display: none; }
 .is-ordering .goal-order-help { display: block; margin: 0; font-size: .78rem; color: var(--muted); }
 .is-ordering .acc-order { display: flex; min-width: 0; padding: 4px 6px 4px 0; background: white; border: 1px solid var(--border); border-radius: 14px; }
-.acc-order__grip { touch-action: none; user-select: none; cursor: grab; display: grid; place-items: center; width: 44px; height: 44px; font-size: 1.45rem; color: var(--muted); }
+.acc-order__grip { flex: none; padding: 0; background: none; border: 0; touch-action: none; user-select: none; cursor: grab; display: grid; place-items: center; width: 44px; height: 44px; font-size: 1.45rem; color: var(--muted); }
 .acc-order__name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.acc-order button { width: 44px; height: 44px; font-size: 1.2rem; }
-.acc-order button:disabled { opacity: .35; cursor: default; }
 .goal-acc-row.is-dragging { position: relative; z-index: 2; opacity: .9; box-shadow: 0 5px 16px #30210e24; border-radius: 14px; }
 .goal-acc-row.drop-before { box-shadow: 0 -4px var(--gold-bar); }
 .goal-acc-row.drop-after { box-shadow: 0 4px var(--gold-bar); }
