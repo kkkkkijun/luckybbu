@@ -1153,6 +1153,7 @@ body { padding-left: max(var(--gutter), env(safe-area-inset-left, 0px)); padding
 .space-tile__label { font-size: clamp(0.8rem, 4vw, 1rem); }
 .space-tile__icon svg { width: 48%; height: 48%; }
 .space-tile__icon { width: min(100%, 88px); aspect-ratio: 1; border-radius: 29%; display: inline-flex; align-items: center; justify-content: center; transition: transform 0.12s ease; }
+@media (max-width: 767px) { .space-tile__icon { width: min(70%, 61.6px); } }
 .space-tile:hover .space-tile__icon { transform: translateY(-2px); }
 .space-tile:active .space-tile__icon { transform: scale(0.96); }
 .space-tile__icon--mamibag { background: var(--peach-fill); color: var(--peach-ink); box-shadow: 0 6px 16px rgba(255, 164, 140, 0.3); }

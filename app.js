@@ -7498,7 +7498,7 @@ datesSorted().forEach(function (d) {
       '<span class="fa-pcard__head"><b>🍼 오늘의 수유</b>' + faChip(A.level) + '</span>' +
       '<span class="fa-pcard__grid">' +
       '<span><small>참고량</small><b>' + (A.ref ? (A.ref.lo === A.ref.hi ? formatNumber(A.ref.lo) : formatNumber(A.ref.lo) + '~' + formatNumber(A.ref.hi)) : '—') + '</b>' + (A.ref ? '<em>ml' + (b.pct !== null ? ' · ' + b.pct + '%' : '') + '</em>' : '') + '</span>' +
-      '<span><small>오늘 분유</small><b>' + (A.td.formulaN ? faMl(A.td.ml) : '—') + '</b></span>' +
+      '<span><small>현 수유량</small><b>' + (A.td.formulaN ? faMl(A.td.ml) : '—') + '</b></span>' +
       '<span><small>마지막 수유시간</small><b>' + (last ? timeStampOf(last) : '—') + '</b>' +
       (last && dayKey(A.lastFeedT) !== todayStamp() ? '<em>' + md(last) + '</em>' : '') + '</span>' +
       '</span></button>';
