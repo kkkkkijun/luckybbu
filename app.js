@@ -8908,7 +8908,6 @@ datesSorted().forEach(function (d) {
         else if (b.dataset.action === 'goal-month') goalMonthAdd();
         else if (b.dataset.action === 'goal-acc-add') goalAccAdd();
         else if (b.dataset.action === 'goal-acc-del') goalAccDel(b.closest('[data-acc]').dataset.acc);
-        else if (b.dataset.action === 'add-space') showToast('새 공간은 준비 중이에요. 필요한 공간을 알려 주시면 만들어 드릴게요.');
       });
       portalView.addEventListener('submit', function (e) { if (e.target.id === 'goal-form') { e.preventDefault(); saveGoal(); } });
       portalView.addEventListener('input', function (e) {
