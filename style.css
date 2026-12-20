@@ -2526,3 +2526,13 @@ body[data-space="yun"] { padding-bottom: calc(24px + env(safe-area-inset-bottom,
 .ann-ring__face small { font-size: .55em; margin-left: 2px; }
 .ann-ring__next { background: #ffffffcb; padding: 4px 12px; font-size: .8rem; font-weight: 600; border-radius: 99px; }
 .ann-ring time { font-size: clamp(.65rem, 3vw, .78rem); color: #686071; }
+
+.portal__ddays:has(.baby-steps) .ann-ring { grid-template-rows: auto auto auto 1fr; align-items: center; }
+.baby-steps { display: flex; width: min(100%, 180px); margin: 4px 0 0; padding: 0; list-style: none; font-size: .75rem; color: #655e80; }
+.baby-steps li { position: relative; flex: 1; text-align: center; }
+.baby-steps li + li::before { content: ""; position: absolute; top: 7px; right: 50%; width: 100%; height: 3px; background: white; }
+.baby-steps li.is-current::before, .baby-steps li.is-done::before { background: var(--arc); }
+.baby-steps li > span:first-child { position: relative; z-index: 1; display: block; width: 17px; height: 17px; margin: 0 auto 4px; background: white; border-radius: 50%; font: bold 12px/17px sans-serif; color: white; }
+.baby-steps .is-current { color: var(--lav-ink); font-weight: 700; }
+.baby-steps .is-current > span:first-child { box-shadow: inset 0 0 0 4px var(--arc); }
+.baby-steps .is-done > span:first-child { background: var(--arc); }

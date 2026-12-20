@@ -2673,7 +2673,7 @@ datesSorted().forEach(function (d) {
     var miles = [{ n: from, label: years ? yearLabel(years) : firstLabel, date: md(addDays(w, from - 1)) }];
     for (var h = Math.ceil((from + 1) / 100) * 100; h < to; h += 100) if (h - from >= 30 && to - h >= 30) miles.push({ n: h, label: formatNumber(h) + '일', date: md(addDays(w, h - 1)) });
     miles.push({ n: to, label: yearLabel(years + 1), date: md(addDays(w, to - 1)) });
-    return { start: from, end: to, miles: miles };
+    return { start: from, end: to, miles: miles, firstBirthday: dayOf(inYear(w.getFullYear() + 1)) };
   }
   // 축복이 만나기까지: 30주부터 한 주씩(30주 31주 … ) 점을 찍고 끝은 만나는 날(출산 예정). 점은 같은 간격으로 놓고,
   // '오늘'은 그 주 안에서 지난 날만큼 다음 점 쪽으로 간다. 주수는 '40주 0일이 되는 날'(weekBase, 없으면 출산 예정일) 기준이라
@@ -2707,7 +2707,17 @@ datesSorted().forEach(function (d) {
     return '<section class="dcard dcard--' + kind + '"><div class="dcard__top"><div class="dcard__text"><p class="dcard__label">' + label + '</p><p class="dcard__num">' + num + '</p><p class="dcard__sub">' + escapeHtml(sub) + '</p></div>' + art + '</div>' +
       (track ? '<div class="dcard__track">' + track + '</div>' : '') + '</section>';
   }
-  function anniversaryRing(kind, title, art, count, target, start) {
+  function babyTimeline(count, steps) {
+    var next = steps.find(function (step) { return step.n >= count; });
+    return '<ol class="baby-steps" aria-label="이도 기념일">' + steps.map(function (step) {
+      var done = count >= step.n, active = step === next;
+      return '<li class="' + (done ? 'is-done' : '') + (active ? ' is-current' : '') + '"' +
+        (active ? ' aria-current="step"' : '') + '>' +
+        '<span aria-hidden="true">' + (done ? '✓' : '') + '</span>' + step.label +
+        '<span class="visually-hidden">' + (count === step.n ? ' 오늘' : done ? ' 지남' : ' 예정') + '</span></li>';
+    }).join('') + '</ol>';
+  }
+  function anniversaryRing(kind, title, art, count, target, start, timeline) {
     var pct = 100 * (count - 1) / (target.n - 1);
     var remaining = target.n - count;
     return '<section class="ann-ring dcard--' + kind + '">' +
@@ -2716,7 +2726,7 @@ datesSorted().forEach(function (d) {
       '<circle cx="60" cy="60" r="55" stroke="currentColor" pathLength="100" stroke-dasharray="' + pct + ' 100" stroke-linecap="round" transform="rotate(-90 60 60)"/></svg>' +
       art + '<b>+' + formatNumber(count) + '<small>일</small></b></div>' +
       '<div class="ann-ring__next">' + escapeHtml(target.label) + ' · ' + (remaining ? 'D-' + remaining : '오늘') + '</div>' +
-      '<time>' + escapeHtml(formatNoteDate(start)) + '부터</time></section>';
+      (timeline || '<time>' + escapeHtml(formatNoteDate(start)) + '부터</time>') + '</section>';
   }
   function renderPortal() {
     var box = $('#portal-ddays');
@@ -2728,8 +2738,12 @@ datesSorted().forEach(function (d) {
       else if (d === 0) html += dcardHtml('baby', '오늘 축복이를 만나요', 'D-Day', shortDate(state.dueDate), BABY_ART, '');
       else {
         var born = 1 - d, bm = dayMilestones(state.dueDate, born, '탄생', function (y) { return y === 1 ? '돌' : y + '번째 생일'; });
-        if (bm.start === 1) bm.miles.splice(1, 0, { n: 50, label: '50일', date: md(addDays(dateOf(state.dueDate), 49)) });
-        html += anniversaryRing('baby', '이도와 만난 지', BABY_ART, born, bm.miles.find(function (m) { return m.n >= born; }), state.dueDate);
+        // 첫돌까지는 원과 타임라인이 같은 세 기념일을 가리킨다.
+        var steps = born <= bm.firstBirthday
+          ? [{ n: 50, label: '50일' }, { n: 100, label: '100일' }, { n: bm.firstBirthday, label: '돌' }]
+          : null;
+        var target = (steps || bm.miles).find(function (m) { return m.n >= born; });
+        html += anniversaryRing('baby', '이도와 만난 지', BABY_ART, born, target, state.dueDate, steps && babyTimeline(born, steps));
       }
     } else {
       html += '<button type="button" class="dday-empty" data-action="open-settings">출산 예정일을 넣으면 축복이 D-day가 보여요</button>';
