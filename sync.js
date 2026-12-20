@@ -132,6 +132,7 @@
     doc.weekBase = s.weekBase || '';
     doc.hospDoneAt = s.hospDoneAt || 0;
     var gl = s.goal || {};
+    doc.goalBalances = monthMap(gl.balances);
     doc.goal = { title: gl.title || '', target: gl.target || 0, current: gl.current || 0, due: gl.due || '', updated: gl.updated || 0,
       accounts: (gl.accounts || []).map(function (a) { return { id: a.id, name: a.name || '', amount: a.amount || 0, saving: !!a.saving, monthly: a.monthly || 0, start: a.start || '', end: a.end || '' }; }) };
     doc.birthDate = s.birthDate || '';
@@ -227,7 +228,7 @@
       dueDate: typeof doc.dueDate === 'string' ? doc.dueDate : '',
       weekBase: typeof doc.weekBase === 'string' ? doc.weekBase : '',
       hospDoneAt: typeof doc.hospDoneAt === 'number' ? doc.hospDoneAt : 0,
-      goal: doc.goal && typeof doc.goal === 'object' ? doc.goal : null,
+      goal: doc.goal && typeof doc.goal === 'object' ? Object.assign({}, doc.goal, { balances: monthMap(doc.goalBalances) }) : null,
       birthDate: typeof doc.birthDate === 'string' ? doc.birthDate : '',
       growth: Object.keys(doc.growth || {}).map(function (id) { var g = doc.growth[id] || {}; return { id: id, date: g.date || '', weight: typeof g.weight === 'number' ? g.weight : null, height: typeof g.height === 'number' ? g.height : null, head: typeof g.head === 'number' ? g.head : null, memo: g.memo || '' }; }),
       careTasks: sortedEntries(doc.careTasks).map(function (t) { return { id: t.id, place: t.place || 'hosp', rel: typeof t.rel === 'number' ? t.rel : 0, all: t.all === true, text: t.text || '', why: t.why || '', link: t.link || '', done: t.done === true }; }),
@@ -292,6 +293,14 @@
     if ((prev.dueDate || '') !== (next.dueDate || '')) updates.dueDate = next.dueDate || '';
     if ((prev.weekBase || '') !== (next.weekBase || '')) updates.weekBase = next.weekBase || '';
     if ((prev.hospDoneAt || 0) !== (next.hospDoneAt || 0)) updates.hospDoneAt = next.hospDoneAt || 0;
+    // 월별 경로로 저장해 다른 기기의 과거 기록을 덮어쓰지 않는다. 0원도 유효하다.
+    var balances = next.goalBalances || {}, oldBalances = prev.goalBalances || {};
+    Object.keys(balances).forEach(function (m) {
+      if (balances[m] !== oldBalances[m]) updates['goalBalances/' + m] = balances[m];
+    });
+    Object.keys(oldBalances).forEach(function (m) {
+      if (balances[m] === undefined) updates['goalBalances/' + m] = null;
+    });
     if (JSON.stringify(prev.goal || null) !== JSON.stringify(next.goal || null)) updates.goal = next.goal;
     if ((prev.birthDate || '') !== (next.birthDate || '')) updates.birthDate = next.birthDate || '';
     if (JSON.stringify(prev.careDates || null) !== JSON.stringify(next.careDates || null)) updates.careDates = next.careDates || null;

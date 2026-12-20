@@ -2536,3 +2536,33 @@ body[data-space="yun"] { padding-bottom: calc(24px + env(safe-area-inset-bottom,
 .baby-steps .is-current { color: var(--lav-ink); font-weight: 700; }
 .baby-steps .is-current > span:first-child { box-shadow: inset 0 0 0 4px var(--arc); }
 .baby-steps .is-done > span:first-child { background: var(--arc); }
+
+/* 모은 돈 상세 */
+.savings-open, .savings-tabs button, .savings-plot button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.savings-open { min-height: 44px; border-radius: 14px; background: #ffdf84; color: #654705; font-size: .88rem; font-weight: 700; }
+.savings-tabs { display: flex; background: #f6f4f1; border-radius: 14px; padding: 4px; font-size: .84rem; }
+.savings-tabs button { flex: 1; min-height: 40px; border-radius: 11px; }
+.savings-tabs [aria-pressed="true"] { background: white; color: var(--gold-ink); font-weight: 700; box-shadow: 0 1px 4px #30210e14; }
+#goal-modal-title { overflow-wrap: anywhere; }
+#goal-detail { font-size: .88rem; font-variant-numeric: tabular-nums; }
+#goal-detail p { font-size: .78rem; color: var(--muted); line-height: 1.6; margin: 8px 0 0; }
+.savings-summary { background: var(--gold-soft); border-radius: 19px; padding: 15px; margin: 16px 0 19px; color: #624900; }
+.savings-summary strong { display: block; margin: 3px 0 12px; color: #392e1c; font-size: clamp(1.35rem,6.6vw,1.65rem); }
+.savings-changes, .savings-prev { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: .8rem; }
+.savings-changes { border-top: 1px solid #eaddb4; padding-top: 11px; }
+.savings-changes div:last-child { margin-left: auto; text-align: right; }
+.savings-changes b { display: block; margin-top: 3px; font-size: 1rem; }
+.savings-changes.is-up b { color: #067653; }
+.savings-changes.is-down b { color: #315da9; }
+.savings-prev { border-block: 1px solid #efede9; padding: 12px 0; margin-top: 12px; }
+.savings-empty { background: #faf9f6; padding: 25px 8px; border-radius: 17px; text-align: center; margin-top: 12px; }
+.savings-unit { float: right; color: var(--muted); font-size: .76rem; }
+.savings-chart { display: flex; gap: 5px; margin-top: 10px; }
+.savings-axis { display: flex; flex-direction: column; justify-content: space-between; padding-block: 4px; text-align: right; height: 120px; font-size: .68rem; line-height: 12px; color: var(--muted); }
+.savings-plot { position: relative; flex: 1; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); }
+.savings-plot svg { position: absolute; width: 100%; height: 120px; pointer-events: none; }
+.savings-plot button { padding: 124px 0 4px; font-size: .75rem; color: #716d71; }
+.savings-plot button:disabled { color: #aaa; cursor: default; }
+.savings-plot button[aria-pressed="true"] { color: #825600; font-weight: 700; }
+.savings-dot { position: absolute; pointer-events: none; transform: translate(-50%, -50%); width: 9px; height: 9px; border-radius: 50%; border: 2px solid #d99912; background: white; }
+.savings-dot.is-active { width: 11px; height: 11px; background: #805600; box-shadow: 0 0 0 4px #ffe8ad; }

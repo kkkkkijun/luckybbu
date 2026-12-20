@@ -2799,7 +2799,7 @@ datesSorted().forEach(function (d) {
   var ACC_EXTRA_COLORS = ['#7FD6AE', '#B9A7FF', '#FFA48C', '#8DB9FF', '#FFD966'];
   function accColor(a, i) { return ACC_COLORS[a.id] || ACC_EXTRA_COLORS[i % ACC_EXTRA_COLORS.length]; }
   function emptyAccount(base) { return { id: base.id, name: base.name, amount: 0, saving: !!base.saving, monthly: 0, start: '', end: '' }; }
-  function emptyGoal() { return { title: GOAL_TITLE, target: 0, current: 0, due: '', updated: 0, accounts: ACC_DEFAULTS.map(emptyAccount) }; }
+  function emptyGoal() { return { title: GOAL_TITLE, target: 0, current: 0, due: '', updated: 0, balances: {}, accounts: ACC_DEFAULTS.map(emptyAccount) }; }
   function isIsoDate(v) { return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v); }
   function normalizeGoal(raw) {
     var g = emptyGoal();
@@ -2827,6 +2827,10 @@ datesSorted().forEach(function (d) {
       // 기본 통장 세 개는 늘 있게 한다
       ACC_DEFAULTS.forEach(function (d, i) { if (!seen[d.id]) accs.splice(Math.min(i, accs.length), 0, emptyAccount(d)); });
     }
+    Object.keys(raw.balances || {}).forEach(function (m) {
+      var v = raw.balances[m];
+      if (/^\d{4}-(0[1-9]|1[0-2])$/.test(m) && typeof v === 'number' && isFinite(v) && v >= 0) g.balances[m] = num(v);
+    });
     g.accounts = accs;
     g.current = Math.min(accs.reduce(function (s, a) { return s + a.amount; }, 0), PRICE_MAX);
     return g;
@@ -2895,6 +2899,7 @@ datesSorted().forEach(function (d) {
       '<dt>' + (left > 0 ? '남은 돈' : '넘은 돈') + '</dt><dd>' + formatNumber(Math.abs(left)) + '원</dd>' +
       (pace ? '<dt>목표일</dt><dd class="is-pace">' + escapeHtml(pace[0]) + '<small>' + escapeHtml(pace[1]) + '</small></dd>' : '') + '</dl></div>' +
       accHtml +
+      '<button type="button" class="savings-open" data-action="goal-detail">모은 돈 상세 보기　›</button>' +
       (g.updated ? '<p class="goal__updated">' + escapeHtml(shortDate(isoOfDate(new Date(g.updated)))) + ' 업데이트</p>' : '') + '</section>';
   }
   function isoOfDate(d) { var p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
@@ -2917,10 +2922,86 @@ datesSorted().forEach(function (d) {
         '<div class="field"><label for="acc-end-' + id + '">만기일</label><input type="date" id="acc-end-' + id + '" data-acc-field="end" value="' + a.end + '"></div></div></details>' : '') +
       '</div>';
   }
+  // 최근 여섯 달 중 기록이 없는 달은 빈칸으로 두고, 선도 연결하지 않는다.
+  function savingsChart(months, balances, selected) {
+    var values = months.map(function (m) { return balances[m]; }).filter(function (v) { return v !== undefined; });
+    if (values.length < 2) {
+      return '<div class="savings-empty"><b>' + (values.length ? '첫 기록을 저장했어요' : '최근 6개월 기록이 없어요') +
+        '</b><p>두 달 이상 금액을 저장하면 추이가 보여요.</p></div>';
+    }
+    var min = Math.min.apply(null, values), max = Math.max.apply(null, values);
+    var pad = Math.max(1, (max - min) * 0.15, max * 0.01);
+    var lo = Math.max(0, Math.floor(min - pad)), hi = Math.ceil(max + pad);
+    var unit = hi - lo >= 100000 ? 10000 : 1;
+    var labels = '', paths = '', dots = '', buttons = '', segment = [];
+    function endLine() {
+      if (segment.length > 1) {
+        var line = segment.join(' ');
+        paths += '<polygon fill="url(#savings-fill)" points="' + segment[0].split(',')[0] + ',110 ' + line + ' ' +
+          segment[segment.length - 1].split(',')[0] + ',110"/><polyline points="' + line + '" fill="none" stroke="#d99912" stroke-width="2.5"/>';
+      }
+      segment = [];
+    }
+    [hi, (hi + lo) / 2, lo].forEach(function (value) {
+      labels += '<span>' + formatNumber(Math.round(value / unit)) + '</span>';
+    });
+    months.forEach(function (m, i) {
+      var value = balances[m], x = 20 + i * 40, active = m === selected;
+      var description = monthLabel(m) + (value === undefined ? ' 기록 없음' : ' ' + formatNumber(value) + '원');
+      buttons += '<button type="button" data-action="goal-point" data-month="' + m + '" aria-label="' + description +
+        '" aria-pressed="' + active + '"' + (value === undefined ? ' disabled' : '') + '>' + bMonth(m) + '</button>';
+      if (value === undefined) { endLine(); return; }
+      var y = 10 + 100 * (hi - value) / (hi - lo);
+      segment.push(x + ',' + y);
+      if (active) paths += '<path d="M' + x + ' ' + y + 'V110" stroke="#b37915" stroke-dasharray="3 3"/>';
+      dots += '<i class="savings-dot' + (active ? ' is-active' : '') + '" style="left:' + (x / 2.4) + '%;top:' + y + 'px"></i>';
+    });
+    endLine();
+    return '<div class="savings-unit">단위 ' + (unit === 1 ? '원' : '만원') + '</div><div class="savings-chart"><div class="savings-axis">' + labels +
+      '</div><div class="savings-plot"><svg viewBox="0 0 240 120" preserveAspectRatio="none" aria-hidden="true">' +
+      '<defs><linearGradient id="savings-fill" x2="0" y2="1"><stop stop-color="#f5c24b" stop-opacity=".4"/><stop offset="1" stop-color="#f5c24b" stop-opacity=".02"/></linearGradient></defs>' +
+      '<path d="M0 10H240 M0 60H240 M0 110H240" stroke="#e9e5de" stroke-dasharray="3 3"/>' + paths + '</svg>' + dots + buttons + '</div></div>';
+  }
+
+  function renderSavings(selected) {
+    var panel = $('#goal-detail'), balances = state.goal.balances, now = currentMonth();
+    var months = [-5, -4, -3, -2, -1, 0].map(function (n) { return shiftMonth(now, n); });
+    var saved = months.filter(function (m) { return balances[m] !== undefined; });
+    var m = saved.indexOf(selected) >= 0 ? selected : saved[saved.length - 1] || now;
+    var prev = shiftMonth(m, -1), value = balances[m], before = balances[prev];
+    var valid = value !== undefined && before !== undefined;
+    var delta = valid ? value - before : 0;
+    var sign = delta > 0 ? '+' : delta < 0 ? '−' : '';
+    var amount = valid ? (delta > 0 ? '▲ ' : delta < 0 ? '▼ ' : '') + sign + formatNumber(Math.abs(delta)) + '원' : '비교 불가';
+    var rate = valid && before ? sign + (Math.abs(delta) / before * 100).toFixed(1) + '%' : '—';
+    var note = value === undefined ? '금액 입력 탭에서 이번 달 잔액을 저장해 주세요.' :
+      !valid ? bMonth(prev) + ' 기록이 없어 전월과 비교할 수 없어요.' :
+      before === 0 ? '전월 잔액이 0원이어서 증감률을 계산할 수 없어요.' : '';
+    panel.innerHTML = '<div class="savings-summary" aria-live="polite"><b>' + monthLabel(m) + ' 모은 돈</b><strong>' +
+      (value === undefined ? '기록 없음' : formatNumber(value) + '원') + '</strong><div class="savings-changes ' +
+      (delta > 0 ? 'is-up' : delta < 0 ? 'is-down' : '') + '"><div>전월 대비 증감액<b>' + amount + '</b></div><div>증감률<b>' + rate +
+      '</b></div></div></div><b>최근 6개월 추이</b>' + savingsChart(months, balances, m) +
+      '<div class="savings-prev">전월 잔액 · ' + bMonth(prev) + '<b>' + (before === undefined ? '기록 없음' : formatNumber(before) + '원') + '</b></div>' +
+      (note ? '<p>' + note + '</p>' : '') + (saved.length >= 2 ? '<p>그래프의 점을 누르면 해당 월의 잔액과 전월 대비 변화를 볼 수 있어요.</p>' : '') +
+      '<p>매월 마지막으로 저장한 통장 합계 기준이에요.</p>';
+  }
+
+  function switchGoalTab(detail) {
+    $('#goal-form .goal-form').hidden = detail;
+    $('#goal-detail').hidden = !detail;
+    $('#goal-modal-title').textContent = detail ? state.goal.title : '통장별 금액 업데이트';
+    $('#goal-edit-tab').setAttribute('aria-pressed', String(!detail));
+    $('#goal-detail-tab').setAttribute('aria-pressed', String(detail));
+    if (detail) renderSavings();
+    $('#goal-modal .modal__box').scrollTop = 0;
+  }
+
   function goalFormHtml() {
     var g = state.goal, first = !g.target;
     return '<form id="goal-form" novalidate><div class="modal__head"><h3 class="modal__title" id="goal-modal-title">' + (first ? '모을 돈 목표 정하기' : '통장별 금액 업데이트') + '</h3>' +
       '<button type="button" class="modal__close" data-action="goal-close" aria-label="닫기">×</button></div>' +
+      (first ? '' : '<div class="savings-tabs"><button type="button" id="goal-edit-tab" data-action="goal-tab" aria-pressed="true">금액 입력</button>' +
+        '<button type="button" id="goal-detail-tab" data-action="goal-tab" aria-pressed="false">모은 돈 상세</button></div><div id="goal-detail" hidden></div>') +
       '<div class="goal-form">' +
       '<div class="field"><label for="goal-title-input">목표 이름</label><input type="text" id="goal-title-input" maxlength="' + GOAL_TITLE_MAX + '" value="' + escapeHtml(g.title) + '" autocomplete="off"></div>' +
       '<div class="goal-acc-rows" id="goal-acc-rows">' + goalDraft.map(accRowHtml).join('') + '</div>' +
@@ -2974,7 +3055,8 @@ datesSorted().forEach(function (d) {
     try { window.history.pushState({ view: 'portal', sheet: true }, ''); } catch (e) { /* ignore */ }
     updateGoalPreview();
     var f;
-    if (focus === 'title') f = $('#goal-title-input');
+    if (focus === 'detail') { switchGoalTab(true); f = $('#goal-detail-tab'); }
+    else if (focus === 'title') f = $('#goal-title-input');
     else if (focus && focus.indexOf('acc:') === 0) f = document.getElementById('acc-amt-' + focus.slice(4));
     else f = state.goal.target ? $('#goal-acc-rows input[data-acc-field="amount"]') : $('#goal-target');
     if (f) { f.focus({ preventScroll: false }); if (focus === 'title') f.select(); }
@@ -2985,7 +3067,7 @@ datesSorted().forEach(function (d) {
     m.hidden = true; goalOpen = false; goalDraft = null;
     document.body.classList.remove('has-modal');
     if (!fromHistory) dropSheetHistory();
-    var back = document.querySelector('#portal-goal .goal__add'); if (back) back.focus({ preventScroll: true });
+    var back = document.querySelector($('#goal-detail') && !$('#goal-detail').hidden ? '#portal-goal .savings-open' : '#portal-goal .goal__add'); if (back) back.focus({ preventScroll: true });
   }
   function goalMonthAdd() {
     readGoalDraft();
@@ -3021,6 +3103,7 @@ datesSorted().forEach(function (d) {
     g.title = title; g.target = tgt.value; g.due = due; g.updated = Date.now();
     g.accounts = goalDraft.map(function (a) { return { id: a.id, name: a.name || '통장', amount: a.amount, saving: a.saving, monthly: a.monthly, start: a.start, end: a.end }; });
     g.current = Math.min(draftTotal(), PRICE_MAX);
+    g.balances[currentMonth()] = g.current;
     closeGoal();
     commit();
     var diff = g.current - before;
@@ -8931,6 +9014,14 @@ datesSorted().forEach(function (d) {
         if (!b) return;
         if (b.dataset.action === 'open-space') setView(b.dataset.space === 'ledger' || b.dataset.space === 'calendar' || b.dataset.space === 'yun' ? b.dataset.space : 'home');
         else if (b.dataset.action === 'goal-edit') openGoal(b.dataset.focus);
+        else if (b.dataset.action === 'goal-detail') openGoal('detail');
+        else if (b.dataset.action === 'goal-tab') switchGoalTab(b.id === 'goal-detail-tab');
+        else if (b.dataset.action === 'goal-point') {
+          var month = b.dataset.month;
+          renderSavings(month);
+          var point = $('#goal-detail [aria-pressed="true"]');
+          if (point) point.focus({ preventScroll: true });
+        }
         else if (b.dataset.action === 'goal-close') closeGoal();
         else if (b.dataset.action === 'goal-month') goalMonthAdd();
         else if (b.dataset.action === 'goal-acc-add') goalAccAdd();
