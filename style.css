@@ -2585,3 +2585,21 @@ body[data-space="yun"] { padding-bottom: calc(24px + env(safe-area-inset-bottom,
 .goal-acc-row.is-dragging { position: relative; z-index: 2; opacity: .9; box-shadow: 0 5px 16px #30210e24; border-radius: 14px; }
 .goal-acc-row.drop-before { box-shadow: 0 -4px var(--gold-bar); }
 .goal-acc-row.drop-after { box-shadow: 0 4px var(--gold-bar); }
+
+/* 캘린더 연월 선택 */
+.cal-nav__t button { border: 0; background: transparent; color: inherit; font: inherit; min-height: 44px; cursor: pointer; padding: 0 4px; }
+.cal-nav__t button::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 2px 4px 9px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+@media (max-width: 390px) {
+  .cal-nav { justify-content: flex-start; gap: 0; }
+  .cal-nav__t { min-width: 0; flex: 1; font-size: 1rem; }
+  .cal-nav__today { position: static; padding-inline: 10px; }
+}
+#cal-jump { width: min(350px, 92vw); margin: auto; padding: 16px; border: 0; border-radius: 22px; background: white; color: var(--text); box-shadow: 0 14px 40px #29233726; }
+#cal-jump::backdrop { background: rgba(36,30,50,.36); }
+.cal-jump-year { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 14px; font-size: 1.25rem; font-weight: 700; }
+.cal-jump-year button { font-size: 1.7rem; }
+#cal-year { width: 5em; font: inherit; text-align: center; padding: 6px; min-height: 44px; margin-right: 5px; border-radius: 12px; border: 1px solid var(--border); }
+.cal-jump-months { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.cal-jump-months button { background: #f7f5fb; color: var(--text); border: none; border-radius: 12px; min-height: 46px; font: inherit; cursor: pointer; }
+.cal-jump-months button:hover { background: var(--lav-soft); }
+.cal-jump-months button[aria-pressed="true"] { background: var(--lav-ink); color: white; font-weight: 700; }

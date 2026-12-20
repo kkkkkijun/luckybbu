@@ -3285,7 +3285,7 @@ datesSorted().forEach(function (d) {
     var ym = calMonth(), y = +ym.slice(0, 4), mo = +ym.slice(5, 7), n = calMonthDays(ym), lead = new Date(y, mo - 1, 1).getDay();
     var today = todayStamp(), sel = calSel(), occ = calOccurrences(ym);
     var html = '<div class="cal-nav"><button type="button" class="cal-nav__btn" data-action="cal-month" data-d="-1" aria-label="이전 달">' + svgIcon('back', 20) + '</button>' +
-      '<h2 class="cal-nav__t" aria-live="polite">' + y + '년 ' + mo + '월</h2>' +
+      '<h2 class="cal-nav__t" aria-live="polite"><button type="button" data-action="cal-jump" aria-haspopup="dialog" aria-controls="cal-jump" aria-label="' + monthLabel(ym) + ' 연월 선택">' + monthLabel(ym) + '</button></h2>' +
       '<button type="button" class="cal-nav__btn" data-action="cal-month" data-d="1" aria-label="다음 달">' + svgIcon('next', 20) + '</button>' +
       '<button type="button" class="cal-nav__today" data-action="cal-today"' + (ym === today.slice(0, 7) && sel === today ? ' disabled' : '') + '>오늘</button></div>';
     html += '<section class="cal-grid" aria-label="' + mo + '월 달력"><div class="cal-dow" aria-hidden="true">' + WEEKDAYS.map(function (d, i) { return '<span' + (i === 0 ? ' class="is-red"' : i === 6 ? ' class="is-sat"' : '') + '>' + d + '</span>'; }).join('') + '</div><div class="cal-days">';
@@ -9113,10 +9113,55 @@ datesSorted().forEach(function (d) {
     // 캘린더
     var calView = $('#view-calendar');
     if (calView) {
+      var jump = $('#cal-jump'), yearField = $('#cal-year');
+      var months = jump.querySelector('.cal-jump-months');
+      for (var monthNo = 1; monthNo <= 12; monthNo++) {
+        var monthBtn = document.createElement('button');
+        monthBtn.type = 'button';
+        monthBtn.dataset.action = 'cal-choose';
+        monthBtn.dataset.month = pad2(monthNo);
+        monthBtn.textContent = monthNo + '월';
+        months.appendChild(monthBtn);
+      }
+      function markCalendarMonth() {
+        Array.prototype.forEach.call(months.children, function (btn) {
+          btn.setAttribute('aria-pressed', String(yearField.value + '-' + btn.dataset.month === calMonth()));
+        });
+      }
+      yearField.addEventListener('input', markCalendarMonth);
+      yearField.addEventListener('focus', function () { yearField.select(); });
+      jump.addEventListener('click', function (e) {
+        if (e.target !== jump) return;
+        var rect = jump.getBoundingClientRect();
+        if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) jump.close();
+      });
       calView.addEventListener('click', function (e) {
         var b = e.target.closest('button[data-action]'); if (!b) return;
         switch (b.dataset.action) {
-          case 'cal-month': { var cm = calMonth(), dm = new Date(+cm.slice(0, 4), +cm.slice(5, 7) - 1 + Number(b.dataset.d), 1); ui.calMonth = isoOf(dm).slice(0, 7); ui.calSel = ''; renderCalendar(); var nb = calView.querySelector('[data-action="cal-month"][data-d="' + b.dataset.d + '"]'); if (nb) nb.focus(); break; }
+          case 'cal-jump':
+            yearField.value = calMonth().slice(0, 4);
+            markCalendarMonth();
+            jump.showModal();
+            months.querySelector('[aria-pressed="true"]').focus();
+            break;
+          case 'cal-dismiss': jump.close(); break;
+          case 'cal-year':
+            yearField.value = Math.max(1000, Math.min(9999, (yearField.validity.valid ? Number(yearField.value) : Number(calMonth().slice(0, 4))) + Number(b.dataset.d)));
+            markCalendarMonth();
+            break;
+          case 'cal-choose': {
+            if (!yearField.reportValidity()) break;
+            var chosen = yearField.value + '-' + b.dataset.month;
+            jump.close();
+            if (chosen !== calMonth()) {
+              ui.calMonth = chosen;
+              ui.calSel = '';
+              renderCalendar();
+            }
+            calView.querySelector('[data-action="cal-jump"]').focus();
+            break;
+          }
+          case 'cal-month': { var cm = calMonth(), dm = new Date(+cm.slice(0, 4), +cm.slice(5, 7) - 1 + Number(b.dataset.d), 1); if (dm.getFullYear() < 1000 || dm.getFullYear() > 9999) break; ui.calMonth = isoOf(dm).slice(0, 7); ui.calSel = ''; renderCalendar(); var nb = calView.querySelector('[data-action="cal-month"][data-d="' + b.dataset.d + '"]'); if (nb) nb.focus(); break; }
           case 'cal-today': ui.calMonth = ''; ui.calSel = ''; renderCalendar(); { var tb = calView.querySelector('.cal-c.is-today'); if (tb) tb.focus(); } break;
           case 'cal-pick': ui.calSel = b.dataset.date; ui.calMonth = b.dataset.date.slice(0, 7); renderCalendar(); { var pb = calView.querySelector('[data-focus-key="cal:' + b.dataset.date + '"]'); if (pb) pb.focus(); } break;
           case 'cal-new': calOpen(null); break;

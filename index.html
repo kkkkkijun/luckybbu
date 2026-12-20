@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="luckybbu">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="./style.css?v=20261220j">
+  <link rel="stylesheet" href="./style.css?v=20261220k">
 </head>
 <body>
   <a class="skip-link" href="#main-area">본문으로 건너뛰기</a>
@@ -76,6 +76,17 @@
   <!-- ===== 캘린더 ===== -->
   <section id="view-calendar" class="view calendar" aria-label="캘린더" hidden>
     <div id="cal-root"></div>
+    <dialog id="cal-jump" aria-labelledby="cal-jump-title">
+      <div class="modal__head"><h3 class="modal__title" id="cal-jump-title">연월 선택</h3>
+        <button type="button" class="modal__close" data-action="cal-dismiss" aria-label="닫기">×</button>
+      </div>
+      <div class="cal-jump-year">
+        <button type="button" class="cal-nav__btn" data-action="cal-year" data-d="-1" aria-label="이전 연도">‹</button>
+        <label><input id="cal-year" type="text" inputmode="numeric" maxlength="4" pattern="[1-9][0-9]{3}" required aria-label="연도">년</label>
+        <button type="button" class="cal-nav__btn" data-action="cal-year" data-d="1" aria-label="다음 연도">›</button>
+      </div>
+      <div class="cal-jump-months"></div>
+    </dialog>
     <button type="button" class="cal-fab" id="cal-fab" data-action="cal-new"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>일정</button>
     <div class="modal" id="cal-modal" role="dialog" aria-modal="true" aria-labelledby="cal-modal-title" hidden><div class="modal__box"></div></div>
   </section>
@@ -451,9 +462,9 @@
     <button type="button" class="toast__close" id="toast-close" aria-label="알림 닫기">×</button>
   </div>
 
-  <script src="./firebase-config.js?v=20261220j"></script>
-  <script src="./app.js?v=20261220j"></script>
-  <script src="./sync.js?v=20261220j"></script>
+  <script src="./firebase-config.js?v=20261220k"></script>
+  <script src="./app.js?v=20261220k"></script>
+  <script src="./sync.js?v=20261220k"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
