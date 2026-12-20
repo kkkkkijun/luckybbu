@@ -3280,6 +3280,45 @@ datesSorted().forEach(function (d) {
   var CAL_ICON_REP = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>';
   var CAL_ICON_PIN = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
   var CAL_ICON_MOON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 1 1 9.4 4a6.6 6.6 0 0 0 10.6 10.6z"/></svg>';
+  // 첫 장소는 기존 place 필드를 사용해 이전 일정과 호환한다.
+  function calPlaces(ev) {
+    return [ev && ev.place || ''].concat(ev && ev.morePlaces || []);
+  }
+  function calRouteHtml(ev) {
+    if (!ev.morePlaces || !ev.morePlaces.length) return '';
+    return '<span class="cal-route" role="list" aria-label="방문 순서">' + calPlaces(ev).map(function (place, i) {
+      return '<span class="cal-stop" role="listitem"><span class="cal-stop__num">' + (i + 1) +
+        '</span><span>' + escapeHtml(place) + '</span></span>';
+    }).join('') + '</span>';
+  }
+  function calPlaceRows(places) {
+    return places.map(function (place, i) {
+      var num = i + 1, multi = places.length > 1;
+      return '<div class="cal-stop">' +
+        (multi ? '<span class="cal-stop__num">' + num + '</span>' : '') +
+        '<input type="text" name="place" id="cal-place' + (i || '') + '" aria-label="' + num + '번째 장소" maxlength="' + CAL_PLACE_MAX +
+        '" value="' + escapeHtml(place) + '" placeholder="' + (i ? '다음 방문지' : '예: 마포 소아과') + '" autocomplete="off">' +
+        (i ? '<button type="button" data-action="cal-place-up" aria-label="' + num + '번째 장소 위로 이동">↑</button>' : '') +
+        (multi ? '<button type="button" data-action="cal-place-del" aria-label="' + num + '번째 장소 삭제">×</button>' : '') + '</div>';
+    }).join('');
+  }
+  function calChangePlace(button) {
+    calReadForm();
+    var places = ui.calDraft.places, box = $('#cal-places');
+    var i = Array.prototype.indexOf.call(box.children, button.closest('.cal-stop'));
+    if (button.dataset.action === 'cal-place-add') {
+      i = places.length;
+      places.push('');
+    } else if (button.dataset.action === 'cal-place-del') {
+      places.splice(i, 1);
+      i = Math.min(i, places.length - 1);
+    } else if (i > 0) {
+      places.splice(i - 1, 0, places.splice(i, 1)[0]);
+      i--;
+    }
+    box.innerHTML = calPlaceRows(places);
+    box.children[i].querySelector('input').focus();
+  }
   function renderCalendar() {
     var root = $('#cal-root'); if (!root || ui.view !== 'calendar') return;
     var ym = calMonth(), y = +ym.slice(0, 4), mo = +ym.slice(5, 7), n = calMonthDays(ym), lead = new Date(y, mo - 1, 1).getDay();
@@ -3304,7 +3343,8 @@ datesSorted().forEach(function (d) {
     var items = occ[sel] || [];
     html += items.length ? '<ul class="cal-list">' + items.map(function (ev) {
       var i = calWhoIdx(ev.who), sub = [];
-      if (ev.place) sub.push(CAL_ICON_PIN + escapeHtml(ev.place));
+      var route = calRouteHtml(ev);
+      if (ev.place && !route) sub.push(CAL_ICON_PIN + escapeHtml(ev.place));
       if (ev.start && ev.end) sub.push(ev.start + ' ~ ' + ev.end);
       if (ev.rep) sub.push(CAL_ICON_REP + CAL_REP[ev.rep]);
       if (ev.lunar) sub.push(CAL_ICON_MOON + lunarText(ev.lunar));
@@ -3312,7 +3352,7 @@ datesSorted().forEach(function (d) {
       if (ev.by && ev.by !== ev.who) sub.push(escapeHtml(ev.by) + ' 작성');
       return '<li><button type="button" class="cal-ev" data-action="cal-edit" data-id="' + escapeHtml(ev.id) + '" data-focus-key="cal-ev:' + escapeHtml(ev.id) + '">' +
         '<span class="cal-ev__bar" style="background:' + CAL_COLORS[i] + '"></span><span class="cal-ev__t">' + (ev.start || '종일') + '</span>' +
-        '<span class="cal-ev__main"><b>' + escapeHtml(ev.title) + '</b>' + (sub.length ? '<small>' + sub.join('<span aria-hidden="true"> · </span>') + '</small>' : '') + '</span>' +
+        '<span class="cal-ev__main"><b>' + escapeHtml(ev.title) + '</b>' + route + (sub.length ? '<small>' + sub.join('<span aria-hidden="true"> · </span>') + '</small>' : '') + '</span>' +
         '<span class="cal-who cal-who--' + i + '">' + escapeHtml(ev.who || '함께') + '</span></button></li>';
     }).join('') + '</ul>' : '<div class="cal-empty">일정이 없어요. 아래 <b>＋ 일정</b>으로 추가하세요.</div>';
     root.innerHTML = html;
@@ -3325,7 +3365,7 @@ datesSorted().forEach(function (d) {
     var ev = id ? calFind(id) : null; if (id && !ev) return;
     var date = ev ? ev.date : calSel(), L = ev && ev.lunar ? ev.lunar : solarToLunar(date);
     ui.calForm = ev ? ev.id : 'new';
-    ui.calDraft = { title: ev ? ev.title : '', date: date, lunarOn: !!(ev && ev.lunar), ly: L ? (ev && ev.lunar ? +date.slice(0, 4) : L.y) : +date.slice(0, 4), lm: L ? L.m : 1, ld: L ? L.d : 1, leap: !!(L && L.leap), start: ev ? ev.start : '', end: ev ? ev.end : '', rep: ev ? ev.rep : '', who: ev ? (ev.who || '함께') : calDefaultWho(), memo: ev ? ev.memo : '', place: ev ? (ev.place || '') : '' };
+    ui.calDraft = { title: ev ? ev.title : '', date: date, lunarOn: !!(ev && ev.lunar), ly: L ? (ev && ev.lunar ? +date.slice(0, 4) : L.y) : +date.slice(0, 4), lm: L ? L.m : 1, ld: L ? L.d : 1, leap: !!(L && L.leap), start: ev ? ev.start : '', end: ev ? ev.end : '', rep: ev ? ev.rep : '', who: ev ? (ev.who || '함께') : calDefaultWho(), memo: ev ? ev.memo : '', places: calPlaces(ev) };
     if (ev && ev.lunar) { var l2 = solarToLunar(ev.date); if (l2) ui.calDraft.ly = l2.y; }
     var m = $('#cal-modal'); if (!m) return;
     calRenderForm();
@@ -3363,7 +3403,8 @@ datesSorted().forEach(function (d) {
     m.querySelector('.modal__box').innerHTML = '<form id="cal-form" novalidate><div class="modal__head"><h3 class="modal__title" id="cal-modal-title">' + (ev ? '일정 고치기' : '일정 추가') + '</h3><button type="button" class="modal__close" data-action="cal-close" aria-label="닫기">×</button></div>' +
       '<div class="cal-form">' +
       '<label class="cal-f"><span>제목</span><input type="text" id="cal-title" name="title" maxlength="' + CAL_TITLE_MAX + '" value="' + escapeHtml(d.title) + '" placeholder="예: 소아과 검진" autocomplete="off" enterkeyhint="next"></label>' +
-      '<label class="cal-f"><span>장소</span><input type="text" id="cal-place" name="place" maxlength="' + CAL_PLACE_MAX + '" value="' + escapeHtml(d.place || '') + '" placeholder="예: 마포 소아과" autocomplete="off" enterkeyhint="done"></label>' +
+      '<div class="cal-f"><span>장소</span><div id="cal-places">' + calPlaceRows(d.places) + '</div>' +
+      '<button type="button" class="cal-place-add" data-action="cal-place-add">＋ 장소 추가</button></div>' +
       '<div class="cal-f"><span>날짜</span>' + calSeg('cal', [['sol', '양력'], ['lun', '음력']], d.lunarOn ? 'lun' : 'sol') +
         (d.lunarOn
           ? '<div class="cal-lunar"><label class="visually-hidden" for="cal-ly">음력 연도</label><select id="cal-ly" name="ly">' + years.map(function (v) { return opt(v, v + '년', d.ly); }).join('') + '</select>' +
@@ -3384,7 +3425,8 @@ datesSorted().forEach(function (d) {
   function calReadForm() {
     var f = $('#cal-form'), d = ui.calDraft; if (!f || !d) return;
     var el = f.elements;
-    d.title = el.title.value; d.place = el.place.value; d.memo = el.memo.value; d.start = el.start.value; d.end = el.end.value;
+    d.places = Array.prototype.map.call(f.querySelectorAll('#cal-places input'), function (input) { return input.value; });
+    d.title = el.title.value; d.memo = el.memo.value; d.start = el.start.value; d.end = el.end.value;
     if (el.date) d.date = el.date.value;
     if (el.ly) { d.ly = +el.ly.value; d.lm = +el.lm.value; d.ld = +el.ld.value; d.leap = el.leap.checked; }
   }
@@ -3414,7 +3456,8 @@ datesSorted().forEach(function (d) {
     if (!start && d.end) { showToast('끝 시간만 있으면 안 돼요. 시작 시간을 적어 주세요.'); return; }
     if (end && end < start) { showToast('끝 시간이 시작보다 빨라요.'); return; }
     var rep = lunar ? (d.rep === 'y' ? 'y' : '') : (['w', 'm', 'y'].indexOf(d.rep) !== -1 ? d.rep : '');
-    var fields = { title: title, date: date, start: start, end: end, rep: rep, who: calWhoList().indexOf(d.who) !== -1 ? d.who : '함께', memo: String(d.memo || '').trim().slice(0, CAL_MEMO_MAX), place: String(d.place || '').trim().slice(0, CAL_PLACE_MAX) };
+    var places = d.places.map(function (v) { return v.trim().slice(0, CAL_PLACE_MAX); }).filter(Boolean);
+    var fields = { title: title, date: date, start: start, end: end, rep: rep, who: calWhoList().indexOf(d.who) !== -1 ? d.who : '함께', memo: String(d.memo || '').trim().slice(0, CAL_MEMO_MAX), place: places[0] || '', morePlaces: places.slice(1) };
     var ev = ui.calForm !== 'new' ? calFind(ui.calForm) : null;
     if (ev) { Object.keys(fields).forEach(function (k) { ev[k] = fields[k]; }); if (lunar) ev.lunar = lunar; else delete ev.lunar; ev.eby = myName(); ev.eat = Date.now(); }
     else { ev = fields; ev.id = uid(); ev.by = myName(); ev.at = Date.now(); ev.eby = ''; ev.eat = 0; if (lunar) ev.lunar = lunar; state.events = (state.events || []).concat([ev]); }
@@ -3440,6 +3483,8 @@ datesSorted().forEach(function (d) {
       var title = str(e.title, CAL_TITLE_MAX); if (!title) return;
       seen[e.id] = true;
       var ev = { id: e.id, title: title, date: e.date, start: tm(e.start), end: '', rep: ['w', 'm', 'y'].indexOf(e.rep) !== -1 ? e.rep : '', who: str(e.who, 12), memo: str(e.memo, CAL_MEMO_MAX), place: str(e.place, CAL_PLACE_MAX), by: str(e.by, 12), at: typeof e.at === 'number' ? e.at : 0, eby: str(e.eby, 12), eat: typeof e.eat === 'number' ? e.eat : 0 };
+      ev.morePlaces = listOf(e.morePlaces).map(function (v) { return str(v, CAL_PLACE_MAX); }).filter(Boolean);
+      if (!ev.place && ev.morePlaces.length) ev.place = ev.morePlaces.shift();
       if (ev.start) ev.end = tm(e.end);
       var L = e.lunar;
       if (L && typeof L === 'object' && +L.m >= 1 && +L.m <= 12 && +L.d >= 1 && +L.d <= 30) ev.lunar = { y: +L.y || +e.date.slice(0, 4), m: +L.m, d: +L.d, leap: L.leap === true };
@@ -9164,6 +9209,9 @@ datesSorted().forEach(function (d) {
           case 'cal-month': { var cm = calMonth(), dm = new Date(+cm.slice(0, 4), +cm.slice(5, 7) - 1 + Number(b.dataset.d), 1); if (dm.getFullYear() < 1000 || dm.getFullYear() > 9999) break; ui.calMonth = isoOf(dm).slice(0, 7); ui.calSel = ''; renderCalendar(); var nb = calView.querySelector('[data-action="cal-month"][data-d="' + b.dataset.d + '"]'); if (nb) nb.focus(); break; }
           case 'cal-today': ui.calMonth = ''; ui.calSel = ''; renderCalendar(); { var tb = calView.querySelector('.cal-c.is-today'); if (tb) tb.focus(); } break;
           case 'cal-pick': ui.calSel = b.dataset.date; ui.calMonth = b.dataset.date.slice(0, 7); renderCalendar(); { var pb = calView.querySelector('[data-focus-key="cal:' + b.dataset.date + '"]'); if (pb) pb.focus(); } break;
+          case 'cal-place-add':
+          case 'cal-place-up':
+          case 'cal-place-del': calChangePlace(b); break;
           case 'cal-new': calOpen(null); break;
           case 'cal-edit': calOpen(b.dataset.id); break;
           case 'cal-close': calClose(); break;
