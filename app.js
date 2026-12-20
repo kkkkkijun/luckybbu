@@ -2707,8 +2707,7 @@ datesSorted().forEach(function (d) {
     return '<section class="dcard dcard--' + kind + '"><div class="dcard__top"><div class="dcard__text"><p class="dcard__label">' + label + '</p><p class="dcard__num">' + num + '</p><p class="dcard__sub">' + escapeHtml(sub) + '</p></div>' + art + '</div>' +
       (track ? '<div class="dcard__track">' + track + '</div>' : '') + '</section>';
   }
-  function anniversaryRing(kind, title, art, count, timeline, start) {
-    var target = timeline.miles.find(function (m) { return m.n >= count && m.n > 1; });
+  function anniversaryRing(kind, title, art, count, target, start) {
     var pct = 100 * (count - 1) / (target.n - 1);
     var remaining = target.n - count;
     return '<section class="ann-ring dcard--' + kind + '">' +
@@ -2730,7 +2729,7 @@ datesSorted().forEach(function (d) {
       else {
         var born = 1 - d, bm = dayMilestones(state.dueDate, born, '탄생', function (y) { return y === 1 ? '돌' : y + '번째 생일'; });
         if (bm.start === 1) bm.miles.splice(1, 0, { n: 50, label: '50일', date: md(addDays(dateOf(state.dueDate), 49)) });
-        html += anniversaryRing('baby', '이도와 만난 지', BABY_ART, born, bm, state.dueDate);
+        html += anniversaryRing('baby', '이도와 만난 지', BABY_ART, born, bm.miles.find(function (m) { return m.n >= born; }), state.dueDate);
       }
     } else {
       html += '<button type="button" class="dday-empty" data-action="open-settings">출산 예정일을 넣으면 축복이 D-day가 보여요</button>';
@@ -2738,7 +2737,9 @@ datesSorted().forEach(function (d) {
     if (state.anniversary) {
       var a = marriedDays();
       if (a >= 1) {
-        var am = dayMilestones(state.anniversary, a, '결혼', function (y) { return y + '주년'; });
+        // 결혼일을 1일로 세고 365일, 730일 등 고정 일수로 기념한다.
+        var year = Math.ceil(a / 365);
+        var am = { n: year * 365, label: year + '주년' };
         html += anniversaryRing('love', '우리 결혼한 지', RINGS_ART, a, am, state.anniversary);
       } else {
         html += dcardHtml('love', HEART_SVG + '결혼식까지', 'D-' + (1 - a), shortDate(state.anniversary), RINGS_ART, weekTrackHtml(1 - a));
