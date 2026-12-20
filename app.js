@@ -6476,7 +6476,7 @@ datesSorted().forEach(function (d) {
 
   /* ---------- 윤식당 (메뉴판 · 식단표 · 구매품목) ---------- */
   // 메뉴판: 분류별 메뉴 + 마지막으로 먹은 날(식단표에서 계산). 메뉴마다 재료(이름·양)를 적어 두면 식단에 넣을 때 그대로 채운다
-  // 식단표: 하루 한 끼(날짜가 키). 재료마다 집에 있음(have) · 살 것(buy) · 샀어요(got)
+  // 식단표: 날짜와 끼니별 메뉴 하나. 재료마다 집에 있음(have) · 살 것(buy) · 샀어요(got)
   // 구매품목: 식단의 '살 것' 재료(메뉴별) + 메뉴와 상관없는 품목(state.shop). 살 곳(마트·쿠팡·컬리)은 가족과 공유
   var YUN_NAME_MAX = 20, YUN_NOTE_MAX = 30, YUN_CAT_MAX = 10, YUN_Q_MAX = 12, YUN_MENU_MAX = 200, YUN_ING_MAX = 30, YUN_SHOP_MAX = 200, YUN_STORE_MAX = 8, YUN_STORE_LEN = 8;
   var YUN_UNITS = ['개', 'g', 'kg', '팩', '모', '봉', '병', '단'];
@@ -6521,15 +6521,46 @@ datesSorted().forEach(function (d) {
     (menus || []).forEach(function (m) { if (out.indexOf(m.cat) === -1) out.push(m.cat); });
     return out;
   }
+  var YUN_SLOTS = ['breakfast', 'lunch', 'dinner', 'night'];
+  var YUN_LABELS = { breakfast: '아침', lunch: '점심', dinner: '저녁', night: '야식' };
+  function yunSlot() { return ui.yunSlot || 'dinner'; }
+  function yunMealOrder(a, b) {
+    return a.d === b.d ? YUN_SLOTS.indexOf(a.slot) - YUN_SLOTS.indexOf(b.slot) : a.d < b.d ? -1 : 1;
+  }
+  function yunSlotSelect(id, slot) {
+    return '<select class="yun-slot-select" id="' + id + '" aria-label="끼니 선택">' + YUN_SLOTS.map(function (s) {
+      return '<option value="' + s + '"' + (slot === s ? ' selected' : '') + '>' + YUN_LABELS[s] + '</option>';
+    }).join('') + '</select>';
+  }
+  function yunSlotsHtml(day) {
+    return '<div class="yun-slots" role="group" aria-label="' + shortDate(day) + ' 끼니 선택">' + YUN_SLOTS.map(function (s) {
+      var meal = yunMeal(day, s);
+      return '<button type="button" data-action="yun-slot" data-slot="' + s + '" aria-pressed="' + (s === yunSlot()) + '"><b>' +
+        YUN_LABELS[s] + '</b><span>' + (meal ? escapeHtml(meal.name) : '＋ 추가') + '</span></button>';
+    }).join('') + '</div>';
+  }
+  function yunMoveMeal(slot) {
+    var d = yunDay(), meal = yunMeal(d);
+    if (!meal || YUN_SLOTS.indexOf(slot) < 0 || yunMeal(d, slot)) return;
+    var snap = yunSnapshot();
+    meal.slot = ui.yunSlot = slot;
+    ui.yunIngEdit = null;
+    yunSortMeals();
+    commit();
+    showToast(YUN_LABELS[slot] + '으로 옮겼어요.', function () { yunRestore(snap, '식단을 되돌렸어요.'); });
+  }
   function normalizeMeals(raw) {
     var out = [], seen = {};
     (Array.isArray(raw) ? raw : []).forEach(function (m) {
-      if (!m || typeof m !== 'object' || !isIsoDate(m.d) || seen[m.d]) return;
+      if (!m || typeof m !== 'object' || !isIsoDate(m.d)) return;
+      var slot = YUN_SLOTS.indexOf(m.slot) >= 0 ? m.slot : 'dinner';
+      var key = m.d + '_' + slot;
+      if (seen[key]) return;
       var name = yunStr(m.name, YUN_NAME_MAX); if (!name) return;
-      seen[m.d] = true;
-      out.push({ d: m.d, menu: typeof m.menu === 'string' ? m.menu.slice(0, 40) : '', name: name, ing: yunIngList(m.ing, true), by: yunStr(m.by, 12), at: typeof m.at === 'number' && isFinite(m.at) ? m.at : 0 });
+      seen[key] = true;
+      out.push({ d: m.d, slot: slot, menu: typeof m.menu === 'string' ? m.menu.slice(0, 40) : '', name: name, ing: yunIngList(m.ing, true), by: yunStr(m.by, 12), at: typeof m.at === 'number' && isFinite(m.at) ? m.at : 0 });
     });
-    return out.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+    return out.sort(yunMealOrder);
   }
   function normalizeShop(raw) {
     var out = [], seen = {};
@@ -6561,7 +6592,7 @@ datesSorted().forEach(function (d) {
   }
 
   function yunMenu(id) { for (var i = 0; i < state.menus.length; i++) if (state.menus[i].id === id) return state.menus[i]; return null; }
-  function yunMeal(d) { for (var i = 0; i < state.meals.length; i++) if (state.meals[i].d === d) return state.meals[i]; return null; }
+  function yunMeal(d, slot) { slot = slot || yunSlot(); for (var i = 0; i < state.meals.length; i++) if (state.meals[i].d === d && state.meals[i].slot === slot) return state.meals[i]; return null; }
   function yunStores() { return state.shopStores && state.shopStores.length ? state.shopStores : ['마트', '쿠팡', '컬리']; }
   function yunMd(iso) { var d = dateOf(iso); return (d.getMonth() + 1) + '/' + d.getDate() + ' (' + WEEKDAYS[d.getDay()] + ')'; }
   function yunMealMatches(meal, m) { return meal.menu ? meal.menu === m.id : meal.name === m.name; }
@@ -6641,8 +6672,8 @@ datesSorted().forEach(function (d) {
   }
 
   function yunTileMeta() {
-    var m = yunMeal(todayStamp());
-    return m ? '오늘 ' + m.name : state.menus.length ? '메뉴 ' + state.menus.length : '시작하기';
+    var today = todayStamp(), meals = state.meals.filter(function (m) { return m.d === today; });
+    return meals.length ? '오늘 ' + meals.length + '끼' : state.menus.length ? '메뉴 ' + state.menus.length : '시작하기';
   }
 
   /* 화면 */
@@ -6678,7 +6709,7 @@ datesSorted().forEach(function (d) {
       html += '<section class="yun-pick" aria-labelledby="yun-pick-t"><p class="yun-pick__t" id="yun-pick-t">오늘 뭐 먹지?</p>' +
         '<p class="yun-pick__m"><span aria-hidden="true">' + yunIcon(pick.name) + '</span> ' + escapeHtml(pick.name) + '</p>' +
         '<p class="yun-pick__s">' + yunPickSub(ph) + '</p>' +
-        '<div class="yun-pick__acts"><button type="button" class="btn btn--small yun-btn-dark" data-action="yun-pick-use">오늘 식단에 넣기</button>' +
+        '<div class="yun-pick__acts">' + yunSlotSelect('yun-pick-slot', yunSlot()) + '<button type="button" class="btn btn--small yun-btn-dark" data-action="yun-pick-use">오늘 식단에 넣기</button>' +
         '<button type="button" class="btn btn--small" data-action="yun-pick-again" data-focus-key="yun-pick-again">🎲 다시 뽑기</button></div></section>';
     }
     var cats = yunCats();
@@ -6706,32 +6737,36 @@ datesSorted().forEach(function (d) {
       '<button type="button" class="yun-wk__b" data-action="yun-week" data-d="1" aria-label="다음 주">›</button></div>';
     html += '<div class="yun-rail" role="list" aria-label="' + lab.title + ' 식단">';
     for (var i = 0; i < 7; i++) {
-      var d = addDaysIso(sun, i), dt = dateOf(d), meal = yunMeal(d), sel = d === day, isT = d === today;
+      var d = addDaysIso(sun, i), dt = dateOf(d), meals = state.meals.filter(function (m) { return m.d === d; }), meal = meals[0], sel = d === day, isT = d === today;
       var cls = 'yun-dc' + (sel ? ' is-sel' : '') + (isT ? ' is-today' : '') + (meal ? '' : ' is-empty') + (d < today ? ' is-past' : '');
       var lbl = shortDate(d) + (isT ? ' 오늘' : '') + ', ';
       var inner = '<span class="yun-dc__d"><b>' + dt.getDate() + '</b>' + WEEKDAYS[dt.getDay()] + (isT ? ' · 오늘' : '') + '</span>';
       if (meal) {
         var c = yunCounts(meal);
-        inner += '<span class="yun-dc__e" aria-hidden="true">' + yunIcon(meal.name) + '</span><span class="yun-dc__n">' + escapeHtml(meal.name) + '</span><span class="yun-dc__c">' +
+        meals.slice(1).forEach(function (m) { var other = yunCounts(m); c.all += other.all; c.buy += other.buy; });
+        inner += '<span class="yun-dc__e" aria-hidden="true">' + yunIcon(meal.name) + '</span><span class="yun-dc__n">' + (meals.length > 1 ? meals.length + '끼 등록' : escapeHtml(meal.name)) + '</span><span class="yun-dc__c">' +
           (c.all ? '<span class="yun-pl">재료 ' + c.all + '</span>' : '') + (c.buy ? '<span class="yun-pl is-buy">살 것 ' + c.buy + '</span>' : c.all ? '<span class="yun-pl is-ok">준비 끝</span>' : '') + '</span>';
-        lbl += meal.name + (c.all ? ', 재료 ' + c.all + '개' : '') + (c.buy ? ', 살 것 ' + c.buy + '개' : '');
+        lbl += meals.map(function (m) { return YUN_LABELS[m.slot] + ' ' + m.name; }).join(', ') + (c.all ? ', 재료 ' + c.all + '개' : '') + (c.buy ? ', 살 것 ' + c.buy + '개' : '');
       } else { inner += '<span class="yun-dc__e" aria-hidden="true">＋</span><span class="yun-dc__n">메뉴 넣기</span>'; lbl += '메뉴 없음'; }
       html += '<div role="listitem"><button type="button" class="' + cls + '" data-action="yun-day" data-d="' + d + '" data-focus-key="yun-d:' + d + '" aria-pressed="' + sel + '" aria-label="' + escapeHtml(lbl) + '">' + inner + '</button></div>';
     }
-    html += '</div>' + yunDetailHtml(day);
+    html += '</div>' + yunSlotsHtml(day) + yunDetailHtml(day);
     return html;
   }
   function yunDetailHtml(d) {
-    var meal = yunMeal(d);
+    var meal = yunMeal(d), label = shortDate(d) + ' · ' + YUN_LABELS[yunSlot()];
     if (!meal) {
-      return '<section class="yun-det" aria-label="' + shortDate(d) + ' 식단"><p class="yun-det__day">' + shortDate(d) + '</p><p class="yun-det__empty">아직 메뉴가 없어요</p>' +
+      return '<section class="yun-det" aria-label="' + shortDate(d) + ' 식단"><p class="yun-det__day">' + label + '</p><p class="yun-det__empty">아직 메뉴가 없어요</p>' +
         '<div class="yun-det__acts"><button type="button" class="btn btn--small yun-btn-dark" data-action="yun-choose" data-focus-key="yun-choose">메뉴판에서 고르기</button><button type="button" class="btn btn--small" data-action="yun-rand-day">🎲 뽑기</button></div>' +
         '<form class="yun-free" data-yun-free><label class="visually-hidden" for="yun-free-in">직접 쓰기</label><input type="text" id="yun-free-in" name="name" maxlength="' + YUN_NAME_MAX + '" placeholder="직접 쓰기 (예: 외식, 배달)" autocomplete="off"><button type="submit" class="btn btn--small">넣기</button></form></section>';
     }
     var c = yunCounts(meal), key = d;
     var html = '<section class="yun-det" aria-label="' + shortDate(d) + ' ' + escapeHtml(meal.name) + '"><div class="yun-det__head"><span class="yun-det__e" aria-hidden="true">' + yunIcon(meal.name) + '</span>' +
-      '<div><p class="yun-det__nm">' + escapeHtml(meal.name) + '</p><p class="yun-det__sub">' + shortDate(d) + ' · 재료 ' + c.all + ' · 살 것 ' + c.buy + '</p></div>' +
+      '<div><p class="yun-det__nm">' + escapeHtml(meal.name) + '</p><p class="yun-det__sub">' + label + ' · 재료 ' + c.all + ' · 살 것 ' + c.buy + '</p></div>' +
       '<div class="yun-det__tools"><button type="button" class="link-btn" data-action="yun-choose" data-focus-key="yun-choose">바꾸기</button><button type="button" class="link-btn yun-link-muted" data-action="yun-clear-day">비우기</button></div></div>';
+    var emptySlots = YUN_SLOTS.filter(function (s) { return !yunMeal(d, s); });
+    if (emptySlots.length) html += '<select class="yun-slot-select" id="yun-move" aria-label="다른 끼니로 이동"><option value="">끼니 이동</option>' +
+      emptySlots.map(function (s) { return '<option value="' + s + '">' + YUN_LABELS[s] + '</option>'; }).join('') + '</select>';
     html += '<ul class="yun-ings">' + meal.ing.map(function (x, i) {
       if (ui.yunIngEdit === key + '|' + i) return '<li>' + yunIngFormHtml(x, i) + '</li>';
       var st = x.st === 'buy' ? ['buy', '살 것'] : x.st === 'got' ? ['got', '샀어요'] : ['have', '집에 있음'];
@@ -6755,14 +6790,14 @@ datesSorted().forEach(function (d) {
   function yunShopRows() {
     var rows = [];
     state.meals.forEach(function (meal) {
-      meal.ing.forEach(function (x, i) { if (x.st === 'buy' || x.st === 'got') rows.push({ key: 'm|' + meal.d + '|' + i, n: x.n, q: x.q, shop: x.shop, done: x.st === 'got', meal: meal }); });
+      meal.ing.forEach(function (x, i) { if (x.st === 'buy' || x.st === 'got') rows.push({ key: 'm|' + meal.d + '|' + meal.slot + '|' + i, n: x.n, q: x.q, shop: x.shop, done: x.st === 'got', meal: meal }); });
     });
     state.shop.forEach(function (x) { rows.push({ key: 's|' + x.id, n: x.n, q: x.q, shop: x.shop, done: x.done, meal: null }); });
     return rows;
   }
   function yunShopFind(key) {
     var p = String(key || '').split('|');
-    if (p[0] === 'm') { var meal = yunMeal(p[1]), i = parseInt(p[2], 10); return meal && meal.ing[i] ? { meal: meal, i: i, x: meal.ing[i] } : null; }
+    if (p[0] === 'm') { var meal = yunMeal(p[1], p[2]), i = parseInt(p[3], 10); return meal && meal.ing[i] ? { meal: meal, i: i, x: meal.ing[i] } : null; }
     if (p[0] === 's') { for (var k = 0; k < state.shop.length; k++) if (state.shop[k].id === p[1]) return { meal: null, x: state.shop[k] }; }
     return null;
   }
@@ -6777,7 +6812,7 @@ datesSorted().forEach(function (d) {
     var k = escapeHtml(r.key);
     return '<li class="yun-ck' + (r.done ? ' is-done' : '') + '"><button type="button" class="yun-bx" data-action="yun-check" data-k="' + k + '" data-focus-key="yun-ck:' + k + '" role="checkbox" aria-checked="' + r.done + '" aria-label="' + escapeHtml(r.n + (r.q ? ' ' + r.q : '')) + ' 샀어요"><span aria-hidden="true">' + (r.done ? '✓' : '') + '</span></button>' +
       '<button type="button" class="yun-ck__nm" data-action="yun-item-edit" data-k="' + k + '" aria-label="' + escapeHtml(r.n) + ' 고치기">' + escapeHtml(r.n) + '</button>' +
-      (tagMeal && r.meal ? '<span class="yun-ck__m">' + yunIcon(r.meal.name) + ' ' + escapeHtml(r.meal.name) + '</span>' : '') +
+      (tagMeal && r.meal ? '<span class="yun-ck__m">' + YUN_LABELS[r.meal.slot] + ' · ' + escapeHtml(r.meal.name) + '</span>' : '') +
       '<span class="yun-ck__q">' + escapeHtml(r.q || '') + '</span></li>';
   }
   function yunItemFormHtml(r) {
@@ -6816,7 +6851,7 @@ datesSorted().forEach(function (d) {
       var groups = [];
       state.meals.forEach(function (meal) {
         var list = rows.filter(function (r) { return r.meal === meal; });
-        if (list.length) groups.push({ key: 'm' + meal.d, icon: yunIcon(meal.name), name: meal.name, sub: yunMd(meal.d) + (meal.d === todayStamp() ? ' · 오늘' : ''), rows: list });
+        if (list.length) groups.push({ key: 'm' + meal.d + meal.slot, icon: yunIcon(meal.name), name: meal.name, sub: yunMd(meal.d) + ' · ' + YUN_LABELS[meal.slot] + (meal.d === todayStamp() ? ' · 오늘' : ''), rows: list });
       });
       var extra = rows.filter(function (r) { return !r.meal; });
       if (extra.length) groups.push({ key: 'x', icon: '🧺', name: '그 밖에', sub: '메뉴와 상관없이', rows: extra });
@@ -6840,26 +6875,26 @@ datesSorted().forEach(function (d) {
   /* 동작 */
   function yunSnapshot() { return JSON.stringify({ menus: state.menus, menuCats: state.menuCats, meals: state.meals, shop: state.shop, shopStores: state.shopStores }); }
   function yunRestore(snap, msg) { var s = JSON.parse(snap); state.menus = s.menus; state.menuCats = s.menuCats; state.meals = s.meals; state.shop = s.shop; state.shopStores = s.shopStores; commit(); showToast(msg || '되돌렸어요.'); }
-  function yunSortMeals() { state.meals.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; }); }
+  function yunSortMeals() { state.meals.sort(yunMealOrder); }
   // 날짜에 메뉴(또는 직접 쓴 이름) 넣기. 메뉴판의 재료를 '집에 있음'으로 채운다
   function yunSetMeal(d, menu, name) {
     var snap = yunSnapshot(), prev = yunMeal(d);
     var nm = menu ? menu.name : String(name || '').trim().slice(0, YUN_NAME_MAX);
     if (!nm) return;
-    if (prev && (menu ? prev.menu === menu.id : !prev.menu && prev.name === nm)) { showToast(shortDate(d) + '은(는) 이미 ‘' + nm + '’이에요.'); return; }
-    var meal = { d: d, menu: menu ? menu.id : '', name: nm, ing: menu ? menu.ing.map(function (x) { return { n: x.n, q: x.q, st: 'have', shop: '' }; }) : [], by: myName(), at: Date.now() };
+    if (prev && (menu ? prev.menu === menu.id : !prev.menu && prev.name === nm)) { showToast((shortDate(d) + ' ' + YUN_LABELS[yunSlot()]) + '은(는) 이미 ‘' + nm + '’이에요.'); return; }
+    var meal = { d: d, slot: yunSlot(), menu: menu ? menu.id : '', name: nm, ing: menu ? menu.ing.map(function (x) { return { n: x.n, q: x.q, st: 'have', shop: '' }; }) : [], by: myName(), at: Date.now() };
     if (prev) state.meals.splice(state.meals.indexOf(prev), 1);
     state.meals.push(meal); yunSortMeals();
     ui.yunDay = d; ui.yunIngEdit = null;
-    commit(); act('yun', '식단 ' + yunMd(d) + ': ' + nm);
-    showToast(prev ? shortDate(d) + ' 식단을 ‘' + nm + '’(으)로 바꿨어요.' : shortDate(d) + '에 ‘' + nm + '’ 넣었어요.', function () { yunRestore(snap, '식단을 되돌렸어요.'); });
+    commit(); act('yun', '식단 ' + yunMd(d) + ' ' + YUN_LABELS[yunSlot()] + ': ' + nm);
+    showToast(prev ? (shortDate(d) + ' ' + YUN_LABELS[yunSlot()]) + ' 식단을 ‘' + nm + '’(으)로 바꿨어요.' : (shortDate(d) + ' ' + YUN_LABELS[yunSlot()]) + '에 ‘' + nm + '’ 넣었어요.', function () { yunRestore(snap, '식단을 되돌렸어요.'); });
   }
   function yunClearDay(d) {
     var meal = yunMeal(d); if (!meal) return;
     var snap = yunSnapshot();
     state.meals.splice(state.meals.indexOf(meal), 1); ui.yunIngEdit = null;
-    commit(); act('yun', '식단 비움 ' + yunMd(d));
-    showToast(shortDate(d) + ' 식단을 비웠어요.', function () { yunRestore(snap, '식단을 되돌렸어요.'); });
+    commit(); act('yun', '식단 비움 ' + yunMd(d) + ' ' + YUN_LABELS[yunSlot()]);
+    showToast((shortDate(d) + ' ' + YUN_LABELS[yunSlot()]) + ' 식단을 비웠어요.', function () { yunRestore(snap, '식단을 되돌렸어요.'); });
   }
   // 식단에서 재료를 넣거나 고치면 메뉴판의 그 메뉴 재료에도 반영(빼기는 이번 식단만)
   function yunToTemplate(meal, oldName, x) {
@@ -6980,7 +7015,7 @@ datesSorted().forEach(function (d) {
   function yunMenuOpen(id) {
     var mm = id ? yunMenu(id) : null; if (id && !mm) return;
     ui.yunMenuForm = mm ? mm.id : 'new';
-    ui.yunDraft = { name: mm ? mm.name : '', cat: mm ? mm.cat : (yunCats()[0] || '기타'), newCat: false, note: mm ? mm.note : '', ing: mm ? mm.ing.map(function (x) { return { n: x.n, q: x.q }; }) : [], date: ui.view === 'yun' && ui.yunTab === 'plan' ? yunDay() : todayStamp() };
+    ui.yunDraft = { name: mm ? mm.name : '', cat: mm ? mm.cat : (yunCats()[0] || '기타'), newCat: false, note: mm ? mm.note : '', ing: mm ? mm.ing.map(function (x) { return { n: x.n, q: x.q }; }) : [], slot: yunSlot(), date: ui.view === 'yun' && ui.yunTab === 'plan' ? yunDay() : todayStamp() };
     yunMenuRender();
     yunModalOpen('menu');
     var f = mm ? $('#yun-modal-title') : $('#yun-mf-name'); if (f) f.focus();
@@ -7001,12 +7036,12 @@ datesSorted().forEach(function (d) {
           '<label class="visually-hidden" for="yun-mf-iq-' + i + '">양</label><input type="text" id="yun-mf-iq-' + i + '" data-ing-q="' + i + '" maxlength="' + YUN_Q_MAX + '" value="' + escapeHtml(x.q) + '" placeholder="양" autocomplete="off">' +
           '<button type="button" class="yun-mf__x" data-action="yun-mf-ing-del" data-i="' + i + '" aria-label="' + escapeHtml(x.n || '빈 재료') + ' 지우기">×</button></li>';
       }).join('') + '</ul><button type="button" class="btn btn--small" data-action="yun-mf-ing-add">+ 재료</button></div>' +
-      '<div class="cal-f yun-mf__plan"><label for="yun-mf-date">식단에 넣기</label><div class="yun-shop-add__row"><input type="date" id="yun-mf-date" name="date" value="' + escapeHtml(d.date) + '"><button type="button" class="btn btn--small yun-btn-dark" data-action="yun-mf-plan">이 날 식단에 넣기</button></div></div>' +
+      '<div class="cal-f yun-mf__plan"><label for="yun-mf-date">식단에 넣기</label><div class="yun-shop-add__row">' + yunSlotSelect('yun-mf-slot', d.slot) + '<input type="date" id="yun-mf-date" name="date" value="' + escapeHtml(d.date) + '"></div><button type="button" class="btn btn--small yun-btn-dark" data-action="yun-mf-plan">이 날 식단에 넣기</button></div>' +
       '<div class="su-acts">' + (mm ? '<button type="button" class="btn btn--danger" data-action="yun-mf-del">삭제</button>' : '') + '<button type="submit" class="btn btn--primary">저장</button></div></form>';
   }
   function yunMenuRead() {
     var d = ui.yunDraft, f = $('#yun-menu-form'); if (!d || !f) return d;
-    d.name = f.elements.name.value; d.note = f.elements.note.value; d.date = f.elements.date.value;
+    d.name = f.elements.name.value; d.note = f.elements.note.value; d.date = f.elements.date.value; d.slot = $('#yun-mf-slot').value;
     var c = f.elements.cat.value; d.newCat = c === '__new'; if (!d.newCat) d.cat = c;
     if (f.elements.newcat) d.newCatName = f.elements.newcat.value;
     d.ing = d.ing.map(function (x, i) { var n = f.querySelector('[data-ing-n="' + i + '"]'), q = f.querySelector('[data-ing-q="' + i + '"]'); return { n: n ? n.value : x.n, q: q ? q.value : x.q }; });
@@ -7043,6 +7078,7 @@ datesSorted().forEach(function (d) {
     if (!isIsoDate(d.date)) { showToast('날짜를 골라 주세요.'); var f = $('#yun-mf-date'); if (f) f.focus(); return; }
     var date = d.date, mm = yunMenuSave(true); if (!mm) return;
     yunClose(); ui.yunTab = 'plan';
+    ui.yunSlot = d.slot;
     yunSetMeal(date, mm);
   }
   function yunMenuDelete() {
@@ -7057,7 +7093,7 @@ datesSorted().forEach(function (d) {
   function yunChooseOpen() {
     var box = $('#yun-modal .modal__box'); if (!box) return;
     var d = yunDay(), cats = yunCats();
-    box.innerHTML = '<div class="modal__head"><h3 class="modal__title" id="yun-modal-title" tabindex="-1">' + shortDate(d) + ' 메뉴 고르기</h3><button type="button" class="modal__close" data-action="yun-close" aria-label="닫기">×</button></div>' +
+    box.innerHTML = '<div class="modal__head"><h3 class="modal__title" id="yun-modal-title" tabindex="-1">' + shortDate(d) + ' ' + YUN_LABELS[yunSlot()] + ' 메뉴 고르기</h3><button type="button" class="modal__close" data-action="yun-close" aria-label="닫기">×</button></div>' +
       '<form class="yun-free" data-yun-free><label class="visually-hidden" for="yun-free-in2">직접 쓰기</label><input type="text" id="yun-free-in2" name="name" maxlength="' + YUN_NAME_MAX + '" placeholder="직접 쓰기 (예: 외식, 배달)" autocomplete="off"><button type="submit" class="btn btn--small">넣기</button></form>' +
       cats.map(function (c) {
         var list = state.menus.filter(function (m) { return m.cat === c; }); if (!list.length) return '';
@@ -7078,12 +7114,16 @@ datesSorted().forEach(function (d) {
       switch (a) {
         case 'yun-tab': ui.yunTab = b.dataset.tab; ui.yunIngEdit = null; ui.yunItemEdit = null; saveUiPrefs(); renderYun(); { var tb = view.querySelector('[data-focus-key="yun-tab:' + b.dataset.tab + '"]'); if (tb) tb.focus(); } break;
         case 'yun-pick-again': { var p = yunRandom(ui.yunPick); ui.yunPick = p ? p.id : ''; renderYun(); var pb = view.querySelector('[data-focus-key="yun-pick-again"]'); if (pb) pb.focus(); break; }
-        case 'yun-pick-use': { var pm = yunMenu(ui.yunPick); if (pm) yunSetMeal(todayStamp(), pm); break; }
+        case 'yun-pick-use': { var pm = yunMenu(ui.yunPick); if (pm) { ui.yunSlot = $('#yun-pick-slot').value; yunSetMeal(todayStamp(), pm); } break; }
         case 'yun-menu': yunMenuOpen(b.dataset.id); break;
         case 'yun-menu-new': yunMenuOpen(''); break;
         case 'yun-week': { var w = addDaysIso(yunWeek(), 7 * Number(b.dataset.d)); var t = todayStamp(); ui.yunDay = yunWeekStart(t) === w ? t : w; ui.yunIngEdit = null; renderYun(); var wb = view.querySelector('[data-action="yun-week"][data-d="' + b.dataset.d + '"]'); if (wb) wb.focus(); break; }
         case 'yun-thisweek': ui.yunDay = ''; ui.yunIngEdit = null; renderYun(); break;
         case 'yun-day': ui.yunDay = b.dataset.d; ui.yunIngEdit = null; renderYun(); { var db = view.querySelector('[data-focus-key="yun-d:' + b.dataset.d + '"]'); if (db) db.focus({ preventScroll: true }); } break;
+        case 'yun-slot':
+          ui.yunSlot = b.dataset.slot; ui.yunIngEdit = null; renderYun();
+          view.querySelector('.yun-slots [aria-pressed="true"]').focus({ preventScroll: true });
+          break;
         case 'yun-choose': yunChooseOpen(); break;
         case 'yun-rand-day': { var r = yunRandom(''); if (r) yunSetMeal(yunDay(), r); else showToast('메뉴판에 메뉴를 먼저 올려 주세요.'); break; }
         case 'yun-clear-day': yunClearDay(yunDay()); break;
@@ -7121,7 +7161,10 @@ datesSorted().forEach(function (d) {
       else if (f.id === 'yun-stores-form') yunStoresSave(f);
     });
     view.addEventListener('input', function (e) { if (e.target.id === 'yun-mf-name') { var ic = $('#yun-mf-ic'); if (ic) ic.textContent = yunIcon(e.target.value); } });
-    view.addEventListener('change', function (e) { if (e.target.id === 'yun-mf-cat') yunMenuRerender(e.target.value === '__new' ? '#yun-mf-newcat' : '#yun-mf-cat'); });
+    view.addEventListener('change', function (e) {
+      if (e.target.id === 'yun-move') yunMoveMeal(e.target.value);
+      if (e.target.id === 'yun-pick-slot') ui.yunSlot = e.target.value;
+      if (e.target.id === 'yun-mf-cat') yunMenuRerender(e.target.value === '__new' ? '#yun-mf-newcat' : '#yun-mf-cat'); });
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape' || ui.view !== 'yun') return;
       if (yunModalState) { e.preventDefault(); yunClose(); }

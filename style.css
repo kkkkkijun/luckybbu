@@ -2616,3 +2616,14 @@ body[data-space="yun"] { padding-bottom: calc(24px + env(safe-area-inset-bottom,
 #cal-places button, .cal-place-add { border: 0; font: inherit; border-radius: 12px; cursor: pointer; }
 #cal-places button { flex: none; width: 38px; height: 42px; color: var(--muted); background: #f5f2ef; font-size: 1.1rem; }
 .cal-place-add { color: var(--lav-ink); background: var(--lav-soft); min-height: 42px; font-size: .86rem; font-weight: 600; }
+
+/* 윤식당 끼니 선택 */
+.yun-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 4px 0 12px; }
+.yun-slots button { display: grid; align-content: center; gap: 5px; min-width: 0; min-height: 72px; padding: 9px 5px; font: inherit; color: var(--text); border: 1px solid var(--yun-line); background: white; border-radius: 15px; cursor: pointer; }
+.yun-slots b { font-size: .9rem; }
+.yun-slots span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: .75rem; }
+.yun-slots [aria-pressed="true"] { background: var(--yun-soft); border-color: #e8a52e; box-shadow: inset 0 0 0 1px #e8a52e; }
+.yun-slots [aria-pressed="true"] > * { color: var(--yun-ink); }
+.yun .yun-slot-select { min-height: 42px; border-radius: 12px; border: 1px solid var(--yun-line); padding: 0 8px; font: inherit; font-size: .9rem; background: white; color: var(--yun-ink); cursor: pointer; }
+#yun-move { margin-top: 10px; font-size: .8rem; }
+.yun-mf__plan .yun-shop-add__row { display: grid; grid-template-columns: auto minmax(0, 1fr); }

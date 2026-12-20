@@ -148,11 +148,12 @@
     doc.supplies = {};
     (s.supplies || []).forEach(function (u) { var d = { name: u.name || '', open: u.open || '', pu: u.pu === 'd' ? 'd' : 'm', pn: u.pn || 1, by: u.by || '', at: u.at || 0 }; if (u.hist && u.hist.length) d.hist = u.hist.map(function (h) { return { o: h.o, r: h.r }; }); doc.supplies[u.id] = d; });
     doc.supplyWarn = typeof s.supplyWarn === 'number' ? s.supplyWarn : 7;
-    // 윤식당: 메뉴(순서) · 식단(날짜가 키) · 따로 적은 구매품목 · 분류 순서 · 살 곳
+    // 윤식당: 메뉴(순서) · 식단(저녁은 기존 날짜 키, 나머지는 날짜_끼니) · 따로 적은 구매품목 · 분류 순서 · 살 곳
     doc.menus = {};
     (s.menus || []).forEach(function (m, i) { doc.menus[m.id] = { name: m.name || '', cat: m.cat || '', note: m.note || '', ing: (m.ing && m.ing.length) ? m.ing.map(function (x) { return { n: x.n, q: x.q || '' }; }) : null, order: i }; });
     doc.meals = {};
-    (s.meals || []).forEach(function (m) { doc.meals[m.d] = { menu: m.menu || '', name: m.name || '', ing: (m.ing && m.ing.length) ? m.ing.map(function (x) { return { n: x.n, q: x.q || '', st: x.st || 'have', shop: x.shop || '' }; }) : null, by: m.by || '', at: m.at || 0 }; });
+    (s.meals || []).forEach(function (m) { var key = m.slot && m.slot !== 'dinner' ? m.d + '_' + m.slot : m.d;
+      doc.meals[key] = { menu: m.menu || '', name: m.name || '', ing: (m.ing && m.ing.length) ? m.ing.map(function (x) { return { n: x.n, q: x.q || '', st: x.st || 'have', shop: x.shop || '' }; }) : null, by: m.by || '', at: m.at || 0 }; });
     doc.shop = {};
     (s.shop || []).forEach(function (x) { doc.shop[x.id] = { n: x.n || '', q: x.q || '', shop: x.shop || '', done: !!x.done, by: x.by || '', at: x.at || 0 }; });
     doc.menuCats = (s.menuCats && s.menuCats.length) ? s.menuCats.slice() : null;
@@ -243,7 +244,7 @@
       ledgerMemos: sortedEntries(doc.ledgerMemos).map(function (m) { return { id: m.id, title: m.title || '', budget: typeof m.budget === 'number' ? m.budget : 0, items: asArr(m.items).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { a: x.a, t: x.t || '' }; }), by: m.by || '', at: typeof m.at === 'number' ? m.at : 0 }; }),
       ledgerMemoSeeded: doc.ledgerMemoSeeded === true,
       feedPlan: doc.feedPlan && typeof doc.feedPlan === 'object' && typeof doc.feedPlan.ml === 'number' ? { ml: doc.feedPlan.ml, note: doc.feedPlan.note || '', at: typeof doc.feedPlan.at === 'number' ? doc.feedPlan.at : 0, by: doc.feedPlan.by || '' } : null,
-      meals: Object.keys(doc.meals || {}).sort().map(function (d) { var m = doc.meals[d] || {}; return { d: d, menu: m.menu || '', name: m.name || '', ing: asArr(m.ing).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { n: x.n || '', q: x.q || '', st: x.st || 'have', shop: x.shop || '' }; }), by: m.by || '', at: typeof m.at === 'number' ? m.at : 0 }; }),
+      meals: Object.keys(doc.meals || {}).sort().map(function (d) { var m = doc.meals[d] || {}, parts = d.split('_'); return { d: parts[0], slot: parts[1] || 'dinner', menu: m.menu || '', name: m.name || '', ing: asArr(m.ing).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { n: x.n || '', q: x.q || '', st: x.st || 'have', shop: x.shop || '' }; }), by: m.by || '', at: typeof m.at === 'number' ? m.at : 0 }; }),
       shop: Object.keys(doc.shop || {}).map(function (id) { var x = doc.shop[id] || {}; return { id: id, n: x.n || '', q: x.q || '', shop: x.shop || '', done: x.done === true, by: x.by || '', at: typeof x.at === 'number' ? x.at : 0 }; }).sort(function (a, b) { return a.at - b.at || (a.id < b.id ? -1 : 1); }),
       shopStores: doc.shopStores ? asArr(doc.shopStores).filter(function (t) { return typeof t === 'string'; }) : undefined,
       anniversary: typeof doc.anniversary === 'string' ? doc.anniversary : '',
