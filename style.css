@@ -2566,3 +2566,8 @@ body[data-space="yun"] { padding-bottom: calc(24px + env(safe-area-inset-bottom,
 .savings-plot button[aria-pressed="true"] { color: #825600; font-weight: 700; }
 .savings-dot { position: absolute; pointer-events: none; transform: translate(-50%, -50%); width: 9px; height: 9px; border-radius: 50%; border: 2px solid #d99912; background: white; }
 .savings-dot.is-active { width: 11px; height: 11px; background: #805600; box-shadow: 0 0 0 4px #ffe8ad; }
+.goal-color { display: flex; align-items: center; gap: 4px; flex: none; padding: 0 4px; min-height: 44px; font-size: .75rem; color: var(--muted); cursor: pointer; }
+.goal-color input[type="color"] { width: 28px; height: 28px; min-height: 0; border: 1px solid var(--border); border-radius: 50%; background: white; padding: 2px; cursor: pointer; }
+.goal-color input::-webkit-color-swatch-wrapper { padding: 0; }
+.goal-color input::-webkit-color-swatch { border-radius: 50%; border: 0; }
+.goal-color input::-moz-color-swatch { border-radius: 50%; border: 0; }

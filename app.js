@@ -2797,7 +2797,10 @@ datesSorted().forEach(function (d) {
   ];
   var ACC_COLORS = { joint: '#F5C24B', p1: '#6FA8E8', p2: '#EE8FB0' };
   var ACC_EXTRA_COLORS = ['#7FD6AE', '#B9A7FF', '#FFA48C', '#8DB9FF', '#FFD966'];
-  function accColor(a, i) { return ACC_COLORS[a.id] || ACC_EXTRA_COLORS[i % ACC_EXTRA_COLORS.length]; }
+  function accountHex(value) { return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : ''; }
+  function accColor(a, i) {
+    return accountHex(a.color) || accountHex(ACC_COLORS[a.id]) || ACC_EXTRA_COLORS[i % ACC_EXTRA_COLORS.length];
+  }
   function emptyAccount(base) { return { id: base.id, name: base.name, amount: 0, saving: !!base.saving, monthly: 0, start: '', end: '' }; }
   function emptyGoal() { return { title: GOAL_TITLE, target: 0, current: 0, due: '', updated: 0, balances: {}, accounts: ACC_DEFAULTS.map(emptyAccount) }; }
   function isIsoDate(v) { return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v); }
@@ -2817,7 +2820,7 @@ datesSorted().forEach(function (d) {
       seen[id] = true;
       var def = null; ACC_DEFAULTS.forEach(function (d) { if (d.id === id) def = d; });
       var name = typeof a.name === 'string' && a.name.trim() ? a.name.trim().slice(0, ACC_NAME_MAX) : (def ? def.name : '통장');
-      accs.push({ id: id, name: name, amount: num(a.amount), saving: def ? def.saving : a.saving === true, monthly: num(a.monthly), start: isIsoDate(a.start) ? a.start : '', end: isIsoDate(a.end) ? a.end : '' });
+      accs.push({ id: id, name: name, color: accountHex(a.color), amount: num(a.amount), saving: def ? def.saving : a.saving === true, monthly: num(a.monthly), start: isIsoDate(a.start) ? a.start : '', end: isIsoDate(a.end) ? a.end : '' });
     });
     if (!accs.length) {
       // 통장별로 나누기 전 데이터: 지금까지 모은 돈은 공동 통장에 넣어 둔다(합계는 그대로)
@@ -2910,7 +2913,7 @@ datesSorted().forEach(function (d) {
     var id = escapeHtml(a.id), isDefault = ACC_DEFAULTS.some(function (d) { return d.id === a.id; });
     var info = accInfo(a);
     return '<div class="goal-acc-row" data-acc="' + id + '">' +
-      '<div class="goal-acc-row__head"><span class="goal-acc__dot" style="background:' + accColor(a, i) + '"></span>' +
+      '<div class="goal-acc-row__head"><label class="goal-color"><input type="color" data-acc-field="color" value="' + accColor(a, i) + '" aria-label="' + escapeHtml(a.name || '새 통장') + ' 색상">색상</label>' +
       // 이름은 모든 통장에서 고칠 수 있다(예: '기준 적금' → '기준 청년도약계좌'). 기본 통장 세 개만 지울 수 없다
       '<label class="visually-hidden" for="acc-name-' + id + '">통장 이름</label><input type="text" id="acc-name-' + id + '" class="goal-acc-row__name-input" data-acc-field="name" maxlength="' + ACC_NAME_MAX + '" value="' + escapeHtml(a.name) + '" placeholder="통장 이름">' +
       (info ? '<span class="goal-acc-row__info">' + escapeHtml(info) + '</span>' : '') +
@@ -3021,6 +3024,7 @@ datesSorted().forEach(function (d) {
       Array.prototype.forEach.call(row.querySelectorAll('[data-acc-field]'), function (el) {
         var f = el.dataset.accField;
         if (f === 'name') { var def = null; ACC_DEFAULTS.forEach(function (d) { if (d.id === a.id) def = d; }); a.name = el.value.trim().slice(0, ACC_NAME_MAX) || (def ? def.name : '통장'); }
+        else if (f === 'color') a.color = accountHex(el.value);
         else if (f === 'amount' || f === 'monthly') { var p = parsePrice(el.value); if (!p.ok) { bad = bad || el; return; } a[f] = p.value || 0; }
         else a[f] = isIsoDate(el.value) ? el.value : '';
       });
@@ -3101,7 +3105,7 @@ datesSorted().forEach(function (d) {
     var title = $('#goal-title-input').value.trim().slice(0, GOAL_TITLE_MAX) || GOAL_TITLE;
     var g = state.goal, before = g.current, firstTime = !g.target;
     g.title = title; g.target = tgt.value; g.due = due; g.updated = Date.now();
-    g.accounts = goalDraft.map(function (a) { return { id: a.id, name: a.name || '통장', amount: a.amount, saving: a.saving, monthly: a.monthly, start: a.start, end: a.end }; });
+    g.accounts = goalDraft.map(function (a) { return { id: a.id, name: a.name || '통장', color: accountHex(a.color), amount: a.amount, saving: a.saving, monthly: a.monthly, start: a.start, end: a.end }; });
     g.current = Math.min(draftTotal(), PRICE_MAX);
     g.balances[currentMonth()] = g.current;
     closeGoal();
