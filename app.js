@@ -2717,6 +2717,7 @@ datesSorted().forEach(function (d) {
       else if (d === 0) html += dcardHtml('baby', '오늘 축복이를 만나요', 'D-Day', shortDate(state.dueDate), BABY_ART, '');
       else {
         var born = 1 - d, bm = dayMilestones(state.dueDate, born, '탄생', function (y) { return y === 1 ? '돌' : y + '번째 생일'; });
+        if (bm.start === 1) bm.miles.splice(1, 0, { n: 50, label: '50일', date: md(addDays(dateOf(state.dueDate), 49)) });
         html += dcardHtml('baby', '이도와 만난 지', '+' + formatNumber(born) + '<span class="dcard__unit">일</span>', formatNoteDate(state.dueDate) + '부터', BABY_ART, mileTrackHtml(bm.start, bm.end, born, bm.miles));
       }
     } else {
@@ -2733,7 +2734,7 @@ datesSorted().forEach(function (d) {
     } else {
       html += '<button type="button" class="dday-empty" data-action="open-settings">결혼기념일을 넣으면 함께한 날이 보여요</button>';
     }
-    html += faPortalCardHtml();
+    $('#portal-feeding').innerHTML = faPortalCardHtml();
     box.innerHTML = html;
     var up = $('#portal-up'); if (up) up.innerHTML = portalUpcomingHtml();
     renderGoal();
@@ -7071,7 +7072,7 @@ datesSorted().forEach(function (d) {
       if (k.grp === 'feed') {
         var ml = blMl(e), det = String(e.detail || '');
         d.feedN++;
-        if (e.kind === 'formula' || (e.kind === 'feed' && (ml || /분유/.test(det)))) { d.formulaN++; if (ml) { d.mlN++; d.ml += ml; } }
+        if (isFormulaEntry(e)) { d.formulaN++; if (ml) { d.mlN++; d.ml += ml; } }
         if (e.kind === 'breast' || (e.kind === 'feed' && /모유/.test(det))) d.breastN++;
         if (e.kind === 'solid') d.solidN++;
         if (night && e.kind !== 'solid') { d.nightFeed++; d.nightMl += ml; }
@@ -7492,14 +7493,14 @@ datesSorted().forEach(function (d) {
     if (!state.birthDate) return '';
     var b = faBrief();
     if (!b) return '';
-    var A = b.A;
+    var A = b.A, last = A.lastFeedT ? new Date(A.lastFeedT) : null;
     return '<button type="button" class="fa-pcard" data-action="open-feeding" aria-label="수유 분석 열기">' +
       '<span class="fa-pcard__head"><b>🍼 오늘의 수유</b>' + faChip(A.level) + '</span>' +
       '<span class="fa-pcard__grid">' +
-      '<span><small>생후</small><b>' + (A.ageD + 1) + '일</b></span>' +
-      '<span><small>몸무게</small><b>' + (A.weight ? formatKg(A.weight.weight) : '—') + '</b></span>' +
-      '<span><small>오늘 분유</small><b>' + (A.td.formulaN ? faMl(A.td.ml) : '—') + '</b></span>' +
       '<span><small>참고량</small><b>' + (A.ref ? (A.ref.lo === A.ref.hi ? formatNumber(A.ref.lo) : formatNumber(A.ref.lo) + '~' + formatNumber(A.ref.hi)) : '—') + '</b>' + (A.ref ? '<em>ml' + (b.pct !== null ? ' · ' + b.pct + '%' : '') + '</em>' : '') + '</span>' +
+      '<span><small>오늘 분유</small><b>' + (A.td.formulaN ? faMl(A.td.ml) : '—') + '</b></span>' +
+      '<span><small>마지막 수유시간</small><b>' + (last ? timeStampOf(last) : '—') + '</b>' +
+      (last && dayKey(A.lastFeedT) !== todayStamp() ? '<em>' + md(last) + '</em>' : '') + '</span>' +
       '</span></button>';
   }
   function saveFeedPlan(form) {
@@ -7563,6 +7564,23 @@ datesSorted().forEach(function (d) {
       '<div class="bt-form__actions"><button type="button" class="btn btn--small bt-tool--danger" data-action="bl-del" style="margin-right:auto">삭제</button><button type="button" class="btn btn--small" data-action="bl-cancel">닫기</button><button type="submit" class="btn btn--primary btn--small">저장</button></div></form>';
   }
   function blRangeDays() { return ui.blRange === 'week' ? 7 : 1; }
+  function isFormulaEntry(e) {
+    return e.kind === 'formula' || (e.kind === 'feed' && /분유/.test(e.detail || ''));
+  }
+  // 화면에 보이는 시각과 일치하도록 분 단위로 계산한다. 전날의 마지막 분유도 포함한다.
+  function formulaGaps(day, items) {
+    var start = dateOf(day).getTime(), previous = null, gaps = new Map();
+    state.babyLog.forEach(function (e) {
+      if (e.t < start && isFormulaEntry(e) && (previous === null || e.t > previous)) previous = e.t;
+    });
+    for (var i = items.length - 1; i >= 0; i--) {
+      var e = items[i];
+      if (!isFormulaEntry(e)) continue;
+      if (previous !== null) gaps.set(e, durText((Math.floor(e.t / 60000) - Math.floor(previous / 60000)) * 60000));
+      previous = e.t;
+    }
+    return gaps;
+  }
   function renderBabyLog() {
     var view = $('#view-babylog'); if (!view || ui.view !== 'babylog') return;
     var sp = sleepPairs();
@@ -7594,12 +7612,14 @@ datesSorted().forEach(function (d) {
       ? '<div class="bl-selbar is-on"><label class="bl-selall"><input type="checkbox" data-bl-sel-all' + (selN === items.length ? ' checked' : '') + '> 전체 선택</label><span class="bl-selbar__n">' + selN + '개 선택</span>' +
         '<button type="button" class="btn btn--small bt-tool--danger" data-action="bl-sel-del"' + (selN ? '' : ' disabled') + '>삭제</button><button type="button" class="btn btn--small" data-action="bl-sel-off" data-focus-key="bl-sel-off">취소</button></div>'
       : '<div class="bl-selbar"><button type="button" class="bl-selbar__on" data-action="bl-sel-on" data-focus-key="bl-sel-on">선택 삭제</button></div>';
+    var gaps = formulaGaps(day, items);
     var list = items.length ? '<ul class="bl-list card' + (selecting ? ' is-selecting' : '') + '">' + items.map(function (e) {
       var k = blKind(e);
       var detail = e.detail ? escapeHtml(blDetail(e)) : '';
       if (e.kind === 'sleep') { var end = sp.endOf[e.id]; detail = end ? '~ ' + timeStampOf(new Date(end.t)) + ' · ' + durText(end.t - e.t) : (sp.sleeping && sp.sleeping.id === e.id ? '자는 중' : ''); }
       var inner = '<span class="bl-row__t">' + timeStampOf(new Date(e.t)) + '</span>' + blChip(k) +
-        '<span class="bl-row__d">' + (detail || (k.plain || e.kind === 'sleep' || e.kind === 'wake' ? '' : '<span class="mut">눌러서 내용 추가</span>')) + '</span><span class="bl-row__who">' + escapeHtml(e.who || '') + '</span>';
+        '<span class="bl-row__d">' + (detail || (k.plain || e.kind === 'sleep' || e.kind === 'wake' ? '' : '<span class="mut">눌러서 내용 추가</span>')) + '</span><span class="bl-row__who">' + escapeHtml(e.who || '') +
+        (gaps.has(e) ? '<span class="bl-row__gap">' + gaps.get(e) + ' 간격</span>' : '') + '</span>';
       if (selecting) return '<li class="bl-li"><label class="bl-row bl-row--sel' + (ui.blSel[e.id] ? ' is-checked' : '') + '"><input type="checkbox" data-bl-sel="' + escapeHtml(e.id) + '"' + (ui.blSel[e.id] ? ' checked' : '') + ' aria-label="' + escapeHtml(k.label + ' ' + timeStampOf(new Date(e.t))) + ' 선택">' + inner + '</label></li>';
       if (ui.blEdit === e.id) return '<li class="bl-li is-editing">' + blEditFormHtml(e) + '</li>';
       return '<li class="bl-li"><button type="button" class="bl-row" data-action="bl-edit" data-id="' + escapeHtml(e.id) + '" data-focus-key="bl-row:' + escapeHtml(e.id) + '">' + inner + '</button></li>';

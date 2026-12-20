@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="luckybbu">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="./style.css?v=20261213d">
+  <link rel="stylesheet" href="./style.css?v=20261220a">
 </head>
 <body>
   <a class="skip-link" href="#main-area">본문으로 건너뛰기</a>
@@ -45,9 +45,7 @@
   <section id="view-portal" class="view portal" aria-labelledby="portal-title" hidden>
     <h1 class="portal__brand" id="portal-title"><img src="./favicon-48.png" width="30" height="30" alt="">luckybbu</h1>
     <section class="portal__up" id="portal-up" aria-label="다가오는 일정"></section>
-    <div class="portal__ddays" id="portal-ddays" aria-live="polite"></div>
-    <div class="portal__goal" id="portal-goal"></div>
-    <div class="modal" id="goal-modal" role="dialog" aria-modal="true" aria-labelledby="goal-modal-title" hidden><div class="modal__box"></div></div>
+    <div id="portal-feeding"></div>
     <nav class="portal__spaces" aria-label="공간">
       <button type="button" class="space-tile" data-action="open-space" data-space="mamibag">
         <span class="space-tile__icon space-tile__icon--mamibag"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></svg></span>
@@ -70,7 +68,10 @@
         <span class="space-tile__label">추가</span>
       </button>
     </nav>
-    <div class="portal__foot">
+
+    <div class="portal__ddays" id="portal-ddays" aria-live="polite"></div>
+    <div class="portal__goal" id="portal-goal"></div>
+    <div class="modal" id="goal-modal" role="dialog" aria-modal="true" aria-labelledby="goal-modal-title" hidden><div class="modal__box"></div></div>    <div class="portal__foot">
       <button type="button" class="portal__settings" data-action="open-settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>설정</button>
       <button type="button" class="sync-pill portal__sync" data-action="open-share" id="portal-sync"></button>
     </div>
@@ -454,9 +455,9 @@
     <button type="button" class="toast__close" id="toast-close" aria-label="알림 닫기">×</button>
   </div>
 
-  <script src="./firebase-config.js?v=20261213d"></script>
-  <script src="./app.js?v=20261213d"></script>
-  <script src="./sync.js?v=20261213d"></script>
+  <script src="./firebase-config.js?v=20261220a"></script>
+  <script src="./app.js?v=20261220a"></script>
+  <script src="./sync.js?v=20261220a"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
