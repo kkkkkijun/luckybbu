@@ -2514,3 +2514,15 @@ body[data-space="yun"] { padding-bottom: calc(24px + env(safe-area-inset-bottom,
 .up__title { font-size: 0.9rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .up__when { font-size: 0.74rem; color: var(--muted); }
 .up__empty { width: 100%; min-height: 44px; border: 1px dashed var(--border); border-radius: 16px; background: #fff; font: inherit; font-size: 0.84rem; color: var(--muted); cursor: pointer; }
+
+.portal__ddays:has(> .ann-ring + .ann-ring) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ann-ring { display: grid; justify-items: center; border-radius: 24px; padding: 16px 4px; gap: 8px; color: var(--lav-ink); --arc: #9176f7; }
+.ann-ring.dcard--love { color: var(--rose-ink); --arc: #f382a6; }
+.ann-ring h3 { margin: 0; font-size: clamp(.82rem, 3.9vw, 1rem); }
+.ann-ring__face { position: relative; width: min(88%, 150px); aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #ffffff8c; border-radius: 50%; }
+.ann-ring__face > svg:first-child { position: absolute; inset: 0; color: var(--arc); fill: none; stroke-width: 6; width: 100%; }
+.ann-ring__face .dcard__art { width: 35%; }
+.ann-ring__face b { font-size: clamp(1.25rem, 6.6vw, 1.8rem); line-height: 1.15; letter-spacing: -.04em; }
+.ann-ring__face small { font-size: .55em; margin-left: 2px; }
+.ann-ring__next { background: #ffffffcb; padding: 4px 12px; font-size: .8rem; font-weight: 600; border-radius: 99px; }
+.ann-ring time { font-size: clamp(.65rem, 3vw, .78rem); color: #686071; }

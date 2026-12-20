@@ -2707,6 +2707,18 @@ datesSorted().forEach(function (d) {
     return '<section class="dcard dcard--' + kind + '"><div class="dcard__top"><div class="dcard__text"><p class="dcard__label">' + label + '</p><p class="dcard__num">' + num + '</p><p class="dcard__sub">' + escapeHtml(sub) + '</p></div>' + art + '</div>' +
       (track ? '<div class="dcard__track">' + track + '</div>' : '') + '</section>';
   }
+  function anniversaryRing(kind, title, art, count, timeline, start) {
+    var target = timeline.miles.find(function (m) { return m.n >= count && m.n > 1; });
+    var pct = 100 * (count - 1) / (target.n - 1);
+    var remaining = target.n - count;
+    return '<section class="ann-ring dcard--' + kind + '">' +
+      '<h3>' + title + '</h3><div class="ann-ring__face">' +
+      '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55" stroke="white"/>' +
+      '<circle cx="60" cy="60" r="55" stroke="currentColor" pathLength="100" stroke-dasharray="' + pct + ' 100" stroke-linecap="round" transform="rotate(-90 60 60)"/></svg>' +
+      art + '<b>+' + formatNumber(count) + '<small>일</small></b></div>' +
+      '<div class="ann-ring__next">' + escapeHtml(target.label) + ' · ' + (remaining ? 'D-' + remaining : '오늘') + '</div>' +
+      '<time>' + escapeHtml(formatNoteDate(start)) + '부터</time></section>';
+  }
   function renderPortal() {
     var box = $('#portal-ddays');
     if (!box) return;
@@ -2718,7 +2730,7 @@ datesSorted().forEach(function (d) {
       else {
         var born = 1 - d, bm = dayMilestones(state.dueDate, born, '탄생', function (y) { return y === 1 ? '돌' : y + '번째 생일'; });
         if (bm.start === 1) bm.miles.splice(1, 0, { n: 50, label: '50일', date: md(addDays(dateOf(state.dueDate), 49)) });
-        html += dcardHtml('baby', '이도와 만난 지', '+' + formatNumber(born) + '<span class="dcard__unit">일</span>', formatNoteDate(state.dueDate) + '부터', BABY_ART, mileTrackHtml(bm.start, bm.end, born, bm.miles));
+        html += anniversaryRing('baby', '이도와 만난 지', BABY_ART, born, bm, state.dueDate);
       }
     } else {
       html += '<button type="button" class="dday-empty" data-action="open-settings">출산 예정일을 넣으면 축복이 D-day가 보여요</button>';
@@ -2727,7 +2739,7 @@ datesSorted().forEach(function (d) {
       var a = marriedDays();
       if (a >= 1) {
         var am = dayMilestones(state.anniversary, a, '결혼', function (y) { return y + '주년'; });
-        html += dcardHtml('love', HEART_SVG + '우리 결혼한 지', '+' + formatNumber(a) + '<span class="dcard__unit">일</span>', formatNoteDate(state.anniversary) + '부터 · ' + nextMilestone(a), RINGS_ART, mileTrackHtml(am.start, am.end, a, am.miles));
+        html += anniversaryRing('love', '우리 결혼한 지', RINGS_ART, a, am, state.anniversary);
       } else {
         html += dcardHtml('love', HEART_SVG + '결혼식까지', 'D-' + (1 - a), shortDate(state.anniversary), RINGS_ART, weekTrackHtml(1 - a));
       }
