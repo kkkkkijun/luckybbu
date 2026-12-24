@@ -625,7 +625,7 @@
     DEFAULT_TEMPLATE.forEach(function (cat) {
       categories.push({ id: uid(), name: cat.name, icon: cat.icon, doneTabs: false, subs: [], group: defaultGroupFor(cat.name) });
     });
-    return { version: DATA_VERSION, categories: categories, items: items, notes: [], highlights: '', picks: emptyPicks(), dates: [], names: [], dueDate: '', anniversary: '', weekBase: '', goal: emptyGoal(), hospDoneAt: 0, memo: '', memos: [], supports: [], ledger: [], ledgerCats: [], ledgerPays: [], ledgerWho: [], ledgerFavs: [], ledgerRecs: [], ledgerInst: [], budget: 0, budgetFrom: {}, budgetOnly: {}, birthTasks: [], birthDate: '', growth: [], babyLog: [], vaccines: [], spendTags: [], careTasks: [], careDates: {}, events: [], supplies: [], supplyWarn: 7, menus: [], menuCats: [], menuSeeded: false, meals: [], shop: [], shopStores: ['마트', '쿠팡', '컬리'], ledgerMemos: [], ledgerMemoSeeded: false, feedPlan: null };
+    return { version: DATA_VERSION, categories: categories, items: items, notes: [], highlights: '', picks: emptyPicks(), dates: [], names: [], dueDate: '', anniversary: '', weekBase: '', goal: emptyGoal(), hospDoneAt: 0, memo: '', memos: [], supports: [], supportTracking: {}, ledger: [], ledgerCats: [], ledgerPays: [], ledgerWho: [], ledgerFavs: [], ledgerRecs: [], ledgerInst: [], budget: 0, budgetFrom: {}, budgetOnly: {}, birthTasks: [], birthDate: '', growth: [], babyLog: [], vaccines: [], spendTags: [], careTasks: [], careDates: {}, events: [], supplies: [], supplyWarn: 7, menus: [], menuCats: [], menuSeeded: false, meals: [], shop: [], shopStores: ['마트', '쿠팡', '컬리'], ledgerMemos: [], ledgerMemoSeeded: false, feedPlan: null };
   }
 
   // Validates and normalises an unknown object into app state. Returns { ok, data, error }.
@@ -886,7 +886,7 @@
       vaccines.push({ id: v.id, date: v.date, place: typeof v.place === 'string' ? v.place.trim().slice(0, 40) : '', who: typeof v.who === 'string' ? v.who.trim().slice(0, 12) : '' });
     });
     var menus = normalizeMenus(raw.menus);
-    return { ok: true, migrated: migrated, data: { version: DATA_VERSION, categories: categories, items: items, notes: notes, highlights: highlights, picks: picks, dates: dates, names: names, dueDate: dueDate, anniversary: anniversary, weekBase: weekBase, goal: goal, hospDoneAt: hospDoneAt, memo: memo, memos: memos, supports: supports, ledger: ledger, ledgerCats: ledgerCats, ledgerPays: ledgerPays, ledgerWho: ledgerWho, ledgerFavs: ledgerFavs, ledgerRecs: ledgerRecs, ledgerInst: ledgerInst, budget: budget, budgetFrom: budgetFrom, budgetOnly: budgetOnly, birthTasks: birthTasks, birthDate: birthDate, growth: growth, babyLog: babyLog, vaccines: vaccines, spendTags: spendTags, careTasks: careTasks, careDates: careDates, events: normalizeEvents(raw.events), supplies: normalizeSupplies(raw.supplies), supplyWarn: normalizeSupplyWarn(raw.supplyWarn), menus: menus, menuCats: normalizeMenuCats(raw.menuCats, menus), menuSeeded: raw.menuSeeded === true, meals: normalizeMeals(raw.meals), shop: normalizeShop(raw.shop), shopStores: normalizeStores(raw.shopStores), ledgerMemos: normalizeLedgerMemos(raw.ledgerMemos), ledgerMemoSeeded: raw.ledgerMemoSeeded === true, feedPlan: normalizeFeedPlan(raw.feedPlan) } };
+    return { ok: true, migrated: migrated, data: { version: DATA_VERSION, categories: categories, items: items, notes: notes, highlights: highlights, picks: picks, dates: dates, names: names, dueDate: dueDate, anniversary: anniversary, weekBase: weekBase, goal: goal, hospDoneAt: hospDoneAt, memo: memo, memos: memos, supports: supports, supportTracking: normalizeSupportTracking(raw.supportTracking), ledger: ledger, ledgerCats: ledgerCats, ledgerPays: ledgerPays, ledgerWho: ledgerWho, ledgerFavs: ledgerFavs, ledgerRecs: ledgerRecs, ledgerInst: ledgerInst, budget: budget, budgetFrom: budgetFrom, budgetOnly: budgetOnly, birthTasks: birthTasks, birthDate: birthDate, growth: growth, babyLog: babyLog, vaccines: vaccines, spendTags: spendTags, careTasks: careTasks, careDates: careDates, events: normalizeEvents(raw.events), supplies: normalizeSupplies(raw.supplies), supplyWarn: normalizeSupplyWarn(raw.supplyWarn), menus: menus, menuCats: normalizeMenuCats(raw.menuCats, menus), menuSeeded: raw.menuSeeded === true, meals: normalizeMeals(raw.meals), shop: normalizeShop(raw.shop), shopStores: normalizeStores(raw.shopStores), ledgerMemos: normalizeLedgerMemos(raw.ledgerMemos), ledgerMemoSeeded: raw.ledgerMemoSeeded === true, feedPlan: normalizeFeedPlan(raw.feedPlan) } };
   }
 
   /* ---------- storage ---------- */
@@ -5602,7 +5602,81 @@ datesSorted().forEach(function (d) {
     renderSupports();
     var back = was ? document.querySelector('[data-focus-key="sp-head:' + was + '"]') : null; if (back) back.focus();
   }
+  function normalizeSupportTracking(raw) {
+    var out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    Object.keys(raw).forEach(function (key) {
+      if (key === 'leaveStart') {
+        var date = raw[key];
+        if (typeof date === 'string' && /^[1-9]\d{3}-\d{2}-\d{2}$/.test(date) && isoOf(dateOf(date)) === date) out[key] = date;
+      } else if (raw[key] === true && /^(?:general-[1-8]|dental-[1-4]|leave-[1-9]\d{3}-\d{2}-\d{2}-(?:applied|paid)|(?:parent|child)-[1-9]\d{3}-(?:0[1-9]|1[0-2]))$/.test(key)) {
+        out[key] = true;
+      }
+    });
+    return out;
+  }
+
+  function supportCheck(key, label) {
+    return '<input type="checkbox" data-support-check="' + key + '" aria-label="' + escapeHtml(label) + '"' +
+      (state.supportTracking[key] ? ' checked' : '') + '>';
+  }
+
+  function renderSupportTracking() {
+    var tracking = state.supportTracking;
+    ['general', 'dental'].forEach(function (kind) {
+      var inputs = document.querySelectorAll('#mapo-checkups [data-support-check^="' + kind + '-"]'), count = 0;
+      Array.prototype.forEach.call(inputs, function (input) {
+        input.checked = tracking[input.dataset.supportCheck] === true;
+        if (input.checked) count++;
+      });
+      $('#checkup-count-' + kind).textContent = count + ' / ' + inputs.length + ' 완료';
+    });
+
+    var start = tracking.leaveStart || '', startInput = $('#support-leave-start');
+    if (startInput !== document.activeElement) startInput.value = start;
+    var labels = ['신청', '입금'], rows = '';
+    if (start) {
+      for (var i = 0; i < 6; i++) {
+        var from = addMonthsIso(start, i);
+        var through = addDaysIso(addMonthsIso(start, i + 1), -1);
+        var cycle = (i + 1) + '개월차';
+        rows += '<tr><th scope="row">' + cycle + '</th><td><time>' + from.replace(/-/g, '.') + '</time><time>~ ' +
+          through.replace(/-/g, '.') + '</time></td>' + ['applied', 'paid'].map(function (status, j) {
+          return '<td class="support-check-cell">' + supportCheck('leave-' + from + '-' + status, cycle + ' ' + labels[j] + ' 확인') + '</td>';
+        }).join('') + '</tr>';
+      }
+    }
+    $('#support-leave-table').hidden = !start;
+    $('#support-leave-rows').innerHTML = rows;
+    $('#support-leave-empty').hidden = !!start;
+
+    var month = ui.supportBenefitMonth || currentMonth();
+    $('#support-benefit-month').textContent = monthLabel(month);
+    var birth = state.birthDate || '';
+    var age = birth ? (+month.slice(0, 4) - +birth.slice(0, 4)) * 12 + +month.slice(5, 7) - +birth.slice(5, 7) : -1;
+    var parent = age >= 0 && age < 24, child = age >= 0 && age < 108;
+    var missing = birth ? '지급 기간 아님' : '생년월일을 먼저 등록하세요';
+    var benefits = [
+      ['부모급여', 'parent', parent, parent ? '생후 ' + age + '개월 · 월 ' + (age < 12 ? '100만' : '50만') + ' 원 기준' : missing],
+      ['아동수당', 'child', child, child ? '만 9세 생일이 속한 달의 전달까지' : missing]
+    ];
+    $('#support-benefit-checks').innerHTML = benefits.map(function (b) {
+      return '<div class="support-benefit-row"><div><b>' + b[0] + '</b><small>' + b[3] + '</small></div>' +
+        (b[2] || tracking[b[1] + '-' + month] ? '<label>' + supportCheck(b[1] + '-' + month, b[0] + ' ' + monthLabel(month) + ' 입금 확인') + ' 입금 확인</label>' : '') + '</div>';
+    }).join('');
+  }
+
+  function saveSupportCheck(input) {
+    var key = input.dataset.supportCheck;
+    if (input.checked) state.supportTracking[key] = true;
+    else delete state.supportTracking[key];
+    commit();
+    var current = document.querySelector('[data-support-check="' + key + '"]');
+    if (current) current.focus({ preventScroll: true });
+  }
+
   function renderSupports() {
+    renderSupportTracking();
     renderSupportModal();
     var list = $('#support-list'); if (!list) return;
     var stats = $('#supports-stats');
@@ -8739,6 +8813,7 @@ datesSorted().forEach(function (d) {
       growth: state.growth,
       babyLog: state.babyLog,
       vaccines: state.vaccines,
+      supportTracking: state.supportTracking,
       spendTags: state.spendTags,
       careTasks: state.careTasks,
       careDates: state.careDates,
@@ -9955,6 +10030,24 @@ datesSorted().forEach(function (d) {
     // 정부 지원
     var supView = $('#view-supports');
     if (supView) {
+      supView.addEventListener('change', function (e) {
+        if (e.target.matches('input[data-support-check]')) saveSupportCheck(e.target);
+      });
+      supView.addEventListener('submit', function (e) {
+        if (e.target.id !== 'support-leave-form') return;
+        e.preventDefault();
+        var start = normalizeSupportTracking({ leaveStart: $('#support-leave-start').value }).leaveStart;
+        if (!start) return;
+        state.supportTracking.leaveStart = start;
+        commit();
+        showToast('육아휴직 시작일을 저장했어요.');
+      });
+      supView.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-benefit-month]');
+        if (!btn) return;
+        ui.supportBenefitMonth = shiftMonth(ui.supportBenefitMonth || currentMonth(), Number(btn.dataset.benefitMonth));
+        renderSupportTracking();
+      });
       supView.addEventListener('click', function (e) {
         var add = e.target.closest('#add-support-btn');
         if (add) { ui.supportEdit = 'new'; renderSupports(); var f = document.querySelector('[data-focus-key="sp-title:new"]'); if (f) f.focus(); return; }

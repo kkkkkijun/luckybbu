@@ -133,6 +133,7 @@
     doc.hospDoneAt = s.hospDoneAt || 0;
     var gl = s.goal || {};
     doc.goalBalances = monthMap(gl.balances);
+    doc.supportTracking = s.supportTracking || {};
     doc.goal = { title: gl.title || '', target: gl.target || 0, current: gl.current || 0, due: gl.due || '', updated: gl.updated || 0,
       accounts: (gl.accounts || []).map(function (a) { return { id: a.id, name: a.name || '', color: a.color || '', amount: a.amount || 0, saving: !!a.saving, monthly: a.monthly || 0, start: a.start || '', end: a.end || '' }; }) };
     doc.birthDate = s.birthDate || '';
@@ -229,6 +230,7 @@
       dueDate: typeof doc.dueDate === 'string' ? doc.dueDate : '',
       weekBase: typeof doc.weekBase === 'string' ? doc.weekBase : '',
       hospDoneAt: typeof doc.hospDoneAt === 'number' ? doc.hospDoneAt : 0,
+      supportTracking: doc.supportTracking || {},
       goal: doc.goal && typeof doc.goal === 'object' ? Object.assign({}, doc.goal, { balances: monthMap(doc.goalBalances) }) : null,
       birthDate: typeof doc.birthDate === 'string' ? doc.birthDate : '',
       growth: Object.keys(doc.growth || {}).map(function (id) { var g = doc.growth[id] || {}; return { id: id, date: g.date || '', weight: typeof g.weight === 'number' ? g.weight : null, height: typeof g.height === 'number' ? g.height : null, head: typeof g.head === 'number' ? g.head : null, memo: g.memo || '' }; }),
@@ -301,6 +303,13 @@
     });
     Object.keys(oldBalances).forEach(function (m) {
       if (balances[m] === undefined) updates['goalBalances/' + m] = null;
+    });
+    var oldTracking = prev.supportTracking || {}, tracking = next.supportTracking || {};
+    Object.keys(tracking).forEach(function (key) {
+      if (tracking[key] !== oldTracking[key]) updates['supportTracking/' + key] = tracking[key];
+    });
+    Object.keys(oldTracking).forEach(function (key) {
+      if (!Object.prototype.hasOwnProperty.call(tracking, key)) updates['supportTracking/' + key] = null;
     });
     if (JSON.stringify(prev.goal || null) !== JSON.stringify(next.goal || null)) updates.goal = next.goal;
     if ((prev.birthDate || '') !== (next.birthDate || '')) updates.birthDate = next.birthDate || '';

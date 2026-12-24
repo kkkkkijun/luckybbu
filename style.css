@@ -2675,3 +2675,17 @@ body[data-space="yun"] { padding-bottom: calc(24px + env(safe-area-inset-bottom,
 .local-health .checkup-clinics { list-style: none; padding: 0; }
 .checkup-clinics li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; padding: 0 6px; }
 .checkup-clinics a { display: inline-flex; align-items: center; min-height: 44px; color: var(--lav-ink); font-weight: 700; }
+
+.checkup-schedule caption { text-align: left; background: var(--lav-soft); font-weight: 700; padding: 6px; }
+.checkup-schedule caption small { float: right; font-weight: 500; color: var(--muted); }
+.support-check-cell { width: 44px; text-align: center; }
+[data-support-check] { width: 18px; height: 18px; margin: 5px; vertical-align: middle; accent-color: var(--lav-ink); cursor: pointer; }
+.support-monthly-block { padding-top: 11px; margin-top: 12px; border-top: 1px solid var(--border); }
+.support-monthly-block h4 { margin: 0 0 8px; font-size: .9rem; }
+#support-leave-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: .85rem; }
+#support-leave-start { max-width: 100%; min-height: 37px; border: 1px solid var(--border); border-radius: 8px; padding: 3px 6px; background: white; color: var(--text); font: inherit; }
+#support-leave-table time { display: block; white-space: nowrap; }
+.support-benefit-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--lav-soft); border-radius: 10px; padding: 4px 8px; }
+.support-benefit-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: .85rem; }
+.support-benefit-row small { display: block; color: var(--muted); }
+.support-benefit-row label { flex: none; cursor: pointer; }

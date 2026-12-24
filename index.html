@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="luckybbu">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="./style.css?v=20261220q">
+  <link rel="stylesheet" href="./style.css?v=20261220r">
 </head>
 <body>
   <a class="skip-link" href="#main-area">본문으로 건너뛰기</a>
@@ -303,23 +303,33 @@
     <section class="local-health" aria-labelledby="mapo-checkup-title">
       <h3 id="mapo-checkup-title">영유아 건강검진</h3>
       <p class="local-health__note">만 6세 미만 영유아 대상 · 전국 지정기관에서 검진 가능</p>
-      <details>
+      <details id="mapo-checkups">
         <summary>회차별 검진 시기와 항목 <small>1~8차 · 구강검진</small></summary>
         <p class="local-health__note">모든 회차에 문진·진찰과 신체계측이 있으며, 3차부터 발달평가와 상담이 포함됩니다.</p>
         <table class="checkup-schedule" aria-label="영유아 건강검진 회차별 시기와 건강교육 항목">
-          <thead><tr><th scope="col">회차</th><th scope="col">시기</th><th scope="col">건강교육</th></tr></thead>
+          <caption>일반검진 <small id="checkup-count-general"></small></caption>
+          <thead><tr><th scope="col">회차</th><th scope="col">시기</th><th scope="col">건강교육</th><th scope="col" class="support-check-cell">완료</th></tr></thead>
           <tbody>
-            <tr><th scope="row">1차</th><td>생후 14~35일</td><td>안전사고 예방, 영양, 돌연사증후군</td></tr>
-            <tr><th scope="row">2차</th><td>4~6개월</td><td>안전사고 예방, 영양, 돌연사증후군, 전자미디어 노출</td></tr>
-            <tr><th scope="row">3차</th><td>9~12개월</td><td>안전사고 예방, 영양, 구강, 정서 및 사회성 교육</td></tr>
-            <tr><th scope="row">4차</th><td>18~24개월</td><td>안전사고 예방, 영양, 대소변 가리기, 전자미디어 노출, 정서 및 사회성 교육, 개인위생</td></tr>
-            <tr><th scope="row">5차</th><td>30~36개월</td><td>영양, 대소변 가리기, 정서 및 사회성 교육, 취학 전 준비</td></tr>
-            <tr><th scope="row">6차</th><td>42~48개월</td><td>안전사고 예방, 영양, 정서 및 사회성 교육</td></tr>
-            <tr><th scope="row">7차</th><td>54~60개월</td><td>안전사고 예방, 영양, 전자미디어 노출</td></tr>
-            <tr><th scope="row">8차</th><td>66~71개월</td><td>안전사고 예방, 영양, 취학 전 준비</td></tr>
+            <tr><th scope="row">1차</th><td>생후 14~35일</td><td>안전사고 예방, 영양, 돌연사증후군</td><td class="support-check-cell"><input type="checkbox" data-support-check="general-1" aria-label="일반검진 1차 완료"></td></tr>
+            <tr><th scope="row">2차</th><td>4~6개월</td><td>안전사고 예방, 영양, 돌연사증후군, 전자미디어 노출</td><td class="support-check-cell"><input type="checkbox" data-support-check="general-2" aria-label="일반검진 2차 완료"></td></tr>
+            <tr><th scope="row">3차</th><td>9~12개월</td><td>안전사고 예방, 영양, 구강, 정서 및 사회성 교육</td><td class="support-check-cell"><input type="checkbox" data-support-check="general-3" aria-label="일반검진 3차 완료"></td></tr>
+            <tr><th scope="row">4차</th><td>18~24개월</td><td>안전사고 예방, 영양, 대소변 가리기, 전자미디어 노출, 정서 및 사회성 교육, 개인위생</td><td class="support-check-cell"><input type="checkbox" data-support-check="general-4" aria-label="일반검진 4차 완료"></td></tr>
+            <tr><th scope="row">5차</th><td>30~36개월</td><td>영양, 대소변 가리기, 정서 및 사회성 교육, 취학 전 준비</td><td class="support-check-cell"><input type="checkbox" data-support-check="general-5" aria-label="일반검진 5차 완료"></td></tr>
+            <tr><th scope="row">6차</th><td>42~48개월</td><td>안전사고 예방, 영양, 정서 및 사회성 교육</td><td class="support-check-cell"><input type="checkbox" data-support-check="general-6" aria-label="일반검진 6차 완료"></td></tr>
+            <tr><th scope="row">7차</th><td>54~60개월</td><td>안전사고 예방, 영양, 전자미디어 노출</td><td class="support-check-cell"><input type="checkbox" data-support-check="general-7" aria-label="일반검진 7차 완료"></td></tr>
+            <tr><th scope="row">8차</th><td>66~71개월</td><td>안전사고 예방, 영양, 취학 전 준비</td><td class="support-check-cell"><input type="checkbox" data-support-check="general-8" aria-label="일반검진 8차 완료"></td></tr>
           </tbody>
         </table>
-        <p class="local-health__note"><strong>구강검진</strong> 1차 18~29개월 · 2차 30~41개월 · 3차 42~53개월 · 4차 54~65개월</p>
+        <table class="checkup-schedule">
+          <caption>구강검진 <small id="checkup-count-dental"></small></caption>
+          <thead><tr><th scope="col">회차</th><th scope="col">시기</th><th scope="col" class="support-check-cell">완료</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">1차</th><td>18~29개월</td><td class="support-check-cell"><input type="checkbox" data-support-check="dental-1" aria-label="구강검진 1차 완료"></td></tr>
+            <tr><th scope="row">2차</th><td>30~41개월</td><td class="support-check-cell"><input type="checkbox" data-support-check="dental-2" aria-label="구강검진 2차 완료"></td></tr>
+            <tr><th scope="row">3차</th><td>42~53개월</td><td class="support-check-cell"><input type="checkbox" data-support-check="dental-3" aria-label="구강검진 3차 완료"></td></tr>
+            <tr><th scope="row">4차</th><td>54~65개월</td><td class="support-check-cell"><input type="checkbox" data-support-check="dental-4" aria-label="구강검진 4차 완료"></td></tr>
+          </tbody>
+        </table>
       </details>
       <details>
         <summary>예약 및 검진 절차</summary>
@@ -386,6 +396,32 @@
           <li><span>고려가정의학과의원</span><a href="tel:023333328" aria-label="고려가정의학과의원 전화 02-333-3328">02-333-3328</a></li>
         </ul></details>
       </details>
+    </section>
+    <section class="local-health" aria-labelledby="support-monthly-title">
+      <h3 id="support-monthly-title">월별 급여 확인</h3>
+      <div class="support-monthly-block">
+        <h4>육아휴직급여</h4>
+        <form id="support-leave-form">
+          <label for="support-leave-start">육아휴직 시작일</label>
+          <input type="date" id="support-leave-start" min="1900-01-01" max="9998-12-31" required>
+          <button type="submit" class="btn btn--small">저장</button>
+        </form>
+        <p class="local-health__note" id="support-leave-empty">시작일을 저장하면 6개월의 신청·입금 체크표가 표시돼요.</p>
+        <table id="support-leave-table" class="checkup-schedule" aria-label="육아휴직급여 6개월 신청 및 입금" hidden>
+          <thead><tr><th scope="col">회차</th><th scope="col">휴직 대상 기간</th><th scope="col" class="support-check-cell">신청</th><th scope="col" class="support-check-cell">입금</th></tr></thead>
+          <tbody id="support-leave-rows"></tbody>
+        </table>
+      </div>
+      <div class="support-monthly-block">
+        <h4>부모급여 · 아동수당</h4>
+        <div class="support-benefit-nav">
+          <button type="button" class="btn btn--small" data-benefit-month="-1" aria-label="급여 이전 달">‹</button>
+          <b id="support-benefit-month" aria-live="polite"></b>
+          <button type="button" class="btn btn--small" data-benefit-month="1" aria-label="급여 다음 달">›</button>
+        </div>
+        <div id="support-benefit-checks"></div>
+        <p class="local-health__note">부모급여는 0~11개월 월 100만 원, 12~23개월 월 50만 원 기준이에요. 실제 입금 내역을 확인한 뒤 체크하세요.</p>
+      </div>
     </section>
     <ul class="support-list" id="support-list"></ul>
     <div class="modal" id="support-modal" hidden></div>
@@ -645,9 +681,9 @@
     <button type="button" class="toast__close" id="toast-close" aria-label="알림 닫기">×</button>
   </div>
 
-  <script src="./firebase-config.js?v=20261220q"></script>
-  <script src="./app.js?v=20261220q"></script>
-  <script src="./sync.js?v=20261220q"></script>
+  <script src="./firebase-config.js?v=20261220r"></script>
+  <script src="./app.js?v=20261220r"></script>
+  <script src="./sync.js?v=20261220r"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
