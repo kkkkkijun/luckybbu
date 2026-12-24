@@ -3656,8 +3656,10 @@ datesSorted().forEach(function (d) {
   }
   // 내역 탭의 검색 결과·분류별 지출·목록(검색 칸은 다시 그리지 않아 한글 입력이 끊기지 않는다)
   function ledgerResultsHtml(m) {
-    var mo = parseInt(m.slice(5, 7), 10), list = entriesOfMonth(m), out = 0, byCat = {}, html = '';
-    list.forEach(function (e) { if (e.type === 'out' && !isMove(e)) { out += e.amount; byCat[e.cat] = (byCat[e.cat] || 0) + e.amount; } });
+    var mo = parseInt(m.slice(5, 7), 10), list = entriesOfMonth(m), out = 0, byCat = Object.create(null), html = '';
+    var expenses = list.filter(function (e) { return e.type === 'out' && !isMove(e); });
+    expenses.forEach(function (e) { out += e.amount; byCat[e.cat] = (byCat[e.cat] || 0) + e.amount; });
+    var selected = ui.ledgerCatDetail && ui.ledgerCatDetail.month === m ? ui.ledgerCatDetail.cat : null;
     var q = String(ui.ledgerQuery || '').trim();
       if (q) {
         var ql = q.toLowerCase(), qn = q.replace(/[,원\s]/g, '');
@@ -3669,15 +3671,20 @@ datesSorted().forEach(function (d) {
           (found.length ? ledgerListHtml(found.slice(0, 300)) + (found.length > 300 ? '<p class="ledger-empty">앞의 300건만 보여요. 검색어를 더 자세히 적어 보세요.</p>' : '') : '<p class="ledger-empty">찾는 기록이 없어요.</p>') + '</section>';
       } else {
         // 분류별 지출: 분류마다 '쓴 돈 / 그달 예산'과 연필(그 줄에서 바로 예산 고치기). 쓴 비율 60%↑ 주황, 90%↑ 빨강, 그 아래 초록
-        var bud = {}; catsOf('out').forEach(function (c) { if (!c.excl) { var bv = catBudget(c, m); if (bv > 0) bud[c.name] = bv; } });
+        var bud = Object.create(null); catsOf('out').forEach(function (c) { if (!c.excl) { var bv = catBudget(c, m); if (bv > 0) bud[c.name] = bv; } });
         var shown = Object.keys(byCat);
         Object.keys(bud).forEach(function (n) { if (shown.indexOf(n) === -1) shown.push(n); }); // 예산만 있고 아직 안 쓴 분류도 보이게
         if (shown.length) {
           var cats = shown.sort(function (a, b) { return (byCat[b] || 0) - (byCat[a] || 0) || (bud[b] || 0) - (bud[a] || 0); });
           var colorOf = function (c) { var x = catOf(c, 'out'); return x ? x.color : '#D9DEDB'; };
           html += '<section class="ledger-card" aria-labelledby="ledger-cat-title"><h3 class="ledger-card__title" id="ledger-cat-title">분류별 지출</h3>' +
-            (out > 0 ? '<div class="ledger-stack" role="img" aria-label="' + escapeHtml(Object.keys(byCat).map(function (c) { return c + ' ' + Math.round(byCat[c] / out * 100) + '%'; }).join(', ')) + '">' +
-            cats.filter(function (c) { return byCat[c]; }).map(function (c) { return '<span style="width:' + (byCat[c] / out * 100) + '%;background:' + colorOf(c) + '"></span>'; }).join('') + '</div>' : '') +
+            (out > 0 ? '<div class="ledger-stack" role="group" aria-label="분류별 지출 막대">' +
+            cats.filter(function (c) { return byCat[c]; }).map(function (c) {
+              return '<button type="button" data-action="ledger-cat-detail" data-cat="' + escapeHtml(c) +
+                '" aria-controls="ledger-list-title" aria-pressed="' + (selected === c) + '" aria-label="' +
+                escapeHtml(c + ' 지출 ' + formatNumber(byCat[c]) + '원, ' + Math.round(byCat[c] / out * 100) + '% · 상세 내역') +
+                '" style="flex-grow:' + byCat[c] / out + ';background:' + colorOf(c) + '"></button>';
+            }).join('') + '</div>' : '') +
             '<ul class="ledger-legend ledger-legend--budget">' + cats.map(function (c) {
               var cat = catOf(c, 'out'), used = byCat[c] || 0, bv = bud[c] || 0, nm = escapeHtml(c);
               var dot = '<span class="ledger-legend__dot" style="background:' + colorOf(c) + '"></span>';
@@ -3688,13 +3695,23 @@ datesSorted().forEach(function (d) {
               }
               var r = bv ? used / bv : 0, tone = !bv ? '' : r >= 0.9 ? ' is-red' : r >= 0.6 ? ' is-orange' : ' is-green';
               var label = c + ' ' + formatNumber(used) + '원' + (bv ? ', ' + mo + '월 예산 ' + formatNumber(bv) + '원 중 ' + Math.round(r * 100) + '%' : '');
-              return '<li>' + dot + '<span class="ledger-legend__name">' + nm + '</span>' +
-                '<strong class="ledger-legend__amt' + tone + '" aria-label="' + escapeHtml(label) + '">' + formatNumber(used) + (bv ? '<span class="ledger-legend__bud"> / ' + formatNumber(bv) + '</span>' : '') + '</strong>' +
+              return '<li><button type="button" class="ledger-legend__detail" data-action="ledger-cat-detail" data-cat="' + nm +
+                '" aria-controls="ledger-list-title" aria-pressed="' + (selected === c) + '">' + dot + '<span class="ledger-legend__name">' + nm + '</span>' +
+                '<strong class="ledger-legend__amt' + tone + '" aria-label="' + escapeHtml(label) + '">' + formatNumber(used) + (bv ? '<span class="ledger-legend__bud"> / ' + formatNumber(bv) + '</span>' : '') + '</strong></button>' +
                 (cat ? '<button type="button" class="ledger-legend__pen" data-action="cb-edit" data-id="' + escapeHtml(cat.id) + '" aria-label="' + nm + ' ' + mo + '월 예산 ' + (bv ? '고치기' : '정하기') + '">' + svgIcon('pen', 15) + '</button>' : '<span class="ledger-legend__pen" aria-hidden="true"></span>') + '</li>';
             }).join('') + '</ul></section>';
         }
-        html += '<section class="ledger-card" aria-labelledby="ledger-list-title"><h3 class="ledger-card__title" id="ledger-list-title">내역 <span class="notes__count">' + (list.length ? list.length + '건' : '') + '</span></h3>' +
-          (list.length ? ledgerListHtml(list) : '<p class="ledger-empty">' + (state.ledger.length ? mo + '월에는 기록이 없어요.' : '아직 기록이 없어요. 아래 ‘기록’을 누르거나 ‘CSV·SQLite 가져오기’로 예전 기록을 넣어 보세요.') + '</p>') + '</section>';
+        if (selected !== null) {
+          var detail = expenses.filter(function (e) { return e.cat === selected; });
+          html += '<section class="ledger-card" aria-labelledby="ledger-list-title"><div class="ledger-detail-head">' +
+            '<h3 class="ledger-card__title" id="ledger-list-title" tabindex="-1">' + escapeHtml(selected) + ' 지출 내역 <span class="notes__count">' +
+            mo + '월 · ' + detail.length + '건 · ' + formatNumber(byCat[selected] || 0) + '원</span></h3>' +
+            '<button type="button" class="btn btn--small" data-action="ledger-cat-reset">전체 내역</button></div>' +
+            (detail.length ? ledgerListHtml(detail) : '<p class="ledger-empty">이 분류의 지출 내역이 없어요.</p>') + '</section>';
+        } else {
+          html += '<section class="ledger-card" aria-labelledby="ledger-list-title"><h3 class="ledger-card__title" id="ledger-list-title">내역 <span class="notes__count">' + (list.length ? list.length + '건' : '') + '</span></h3>' +
+            (list.length ? ledgerListHtml(list) : '<p class="ledger-empty">' + (state.ledger.length ? mo + '월에는 기록이 없어요.' : '아직 기록이 없어요. 아래 ‘기록’을 누르거나 ‘CSV·SQLite 가져오기’로 예전 기록을 넣어 보세요.') + '</p>') + '</section>';
+        }
       }
     return html;
   }
@@ -9314,6 +9331,7 @@ datesSorted().forEach(function (d) {
         switch (b.dataset.action) {
           case 'ledger-month': {
             var by = parseInt(b.dataset.by, 10);
+            ui.ledgerCatDetail = null;
             ui.ledgerMonth = by ? shiftMonth(ledgerMonth(), by) : currentMonth();
             renderLedger();
             var again = ledgerView.querySelector('[data-action="ledger-month"][data-by="' + b.dataset.by + '"]');
@@ -9356,6 +9374,22 @@ datesSorted().forEach(function (d) {
             state.ledgerInst = beforeI.filter(function (x) { return x !== dp; }); state.ledger = state.ledger.filter(function (x) { return x.inst !== dp.id; });
             commit(); act('ledger', '할부 삭제: ' + dp.text);
             showToast('할부를 지웠어요.', function () { state.ledgerInst = beforeI; state.ledger = state.ledger.concat(removedI); commit(); });
+            break;
+          }
+          case 'ledger-cat-detail':
+            ui.ledgerCatDetail = { month: ledgerMonth(), cat: b.dataset.cat };
+            $('#lg-results').innerHTML = ledgerResultsHtml(ledgerMonth());
+            $('#ledger-list-title').focus();
+            break;
+          case 'ledger-cat-reset': {
+            var category = ui.ledgerCatDetail && ui.ledgerCatDetail.cat;
+            ui.ledgerCatDetail = null;
+            $('#lg-results').innerHTML = ledgerResultsHtml(ledgerMonth());
+            var trigger = Array.prototype.find.call(ledgerView.querySelectorAll('.ledger-legend__detail'), function (btn) {
+              return btn.dataset.cat === category;
+            });
+            if (trigger) trigger.focus();
+            else $('#ledger-search').focus();
             break;
           }
           case 'cb-edit': ui.cbEdit = b.dataset.id; renderLedger(); var ci = $('#cb-in'); if (ci) ci.focus(); break;
@@ -9472,6 +9506,7 @@ datesSorted().forEach(function (d) {
       ledgerView.addEventListener('input', function (e) {
         if (e.target.hasAttribute('data-price-input') && !e.isComposing) formatPriceInput(e.target);
         if (e.target.id === 'ledger-search') {
+          ui.ledgerCatDetail = null;
           ui.ledgerQuery = e.target.value;
           var res = $('#lg-results'); if (res) res.innerHTML = ledgerResultsHtml(ledgerMonth());
         }
