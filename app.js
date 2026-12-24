@@ -24,7 +24,7 @@
   // 화면에서 숨긴 공간(데이터는 그대로 보관·동기화): 출산 당일 · 택일 · 작명
   var HIDDEN_VIEWS = ['birthday', 'picks', 'names'];
   function shownView(v) { return HIDDEN_VIEWS.indexOf(v) !== -1 ? 'home' : v; }
-  var VIEWS = ['portal', 'ledger', 'calendar', 'home', 'checklist', 'notes', 'picks', 'names', 'settings', 'supports', 'memos', 'birthday', 'growth', 'babylog', 'feeding', 'vaccine', 'supplies', 'yun'];
+  var VIEWS = ['portal', 'ledger', 'calendar', 'home', 'checklist', 'notes', 'picks', 'names', 'settings', 'supports', 'memos', 'birthday', 'growth', 'babylog', 'feeding', 'vaccine', 'pediatric-er', 'supplies', 'yun'];
   // 이도로그 분류는 '출산'·'육아' 묶음으로 나뉜다. 예전 데이터는 이름으로 한 번 정한다.
   var GROUPS = ['birth', 'baby'];
   function defaultGroupFor(name) { var n = String(name || ''); if (/맞이|의류|출산|병원|조리원/.test(n)) return 'birth'; return /육아|이유식|예방접종|성장/i.test(n) ? 'baby' : 'birth'; }
@@ -1311,6 +1311,7 @@
     var vbl = $('#view-babylog'); if (vbl) vbl.hidden = ui.view !== 'babylog';
     var vfe = $('#view-feeding'); if (vfe) vfe.hidden = ui.view !== 'feeding';
     var vvx = $('#view-vaccine'); if (vvx) vvx.hidden = ui.view !== 'vaccine';
+    $('#view-pediatric-er').hidden = ui.view !== 'pediatric-er';
     var vsu = $('#view-supplies'); if (vsu) vsu.hidden = ui.view !== 'supplies';
     var vmm = $('#view-memos'); if (vmm) vmm.hidden = ui.view !== 'memos';
     var vc = $('#view-checklist'), vn = $('#view-notes'), vp = $('#view-picks'), vm = $('#view-names');
@@ -2547,6 +2548,7 @@ datesSorted().forEach(function (d) {
   var MB_FIXED = {
     birth: [
       { label: '진료 기록', icon: 'clipList', view: 'notes', desc: '병원 진료 및 검사' },
+      { label: '소아응급실', icon: 'heartPulse', view: 'pediatric-er', desc: '응급실·야간·주말 진료' },
       { label: '출산·육아 지원', icon: 'landmark', view: 'supports', desc: '지원금 및 혜택' }
     ],
     baby: [

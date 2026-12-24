@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="luckybbu">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="./style.css?v=20261220n">
+  <link rel="stylesheet" href="./style.css?v=20261220o">
 </head>
 <body>
   <a class="skip-link" href="#main-area">본문으로 건너뛰기</a>
@@ -271,6 +271,50 @@
     <div class="modal" id="support-modal" hidden></div>
   </section>
 
+  <section id="view-pediatric-er" class="view ped-er" aria-labelledby="ped-er-title" hidden>
+    <div class="notes__head"><div class="view-back">
+      <button type="button" class="btn btn--small" data-action="go-home" aria-label="이도로그 홈으로">←</button>
+      <h2 id="ped-er-title" class="notes__title">소아응급실</h2>
+    </div></div>
+    <p class="ped-er__intro">서초·강남 인근 야간·주말 소아 진료 안내</p>
+    <div class="ped-er__notice">
+      <p><strong>위급하면 119에 전화하세요.</strong></p>
+      <p>병원과 시간은 첨부 자료 기준입니다. 방문 전 진료시간과 소아 환자 수용 여부를 전화로 확인하세요.</p>
+      <div class="ped-er__actions">
+        <a class="btn btn--small ped-er__urgent" href="tel:119">119 전화</a>
+        <a class="btn btn--small" href="https://www.e-gen.or.kr/egen/main.do" target="_blank" rel="noopener noreferrer">응급의료포털 E-Gen ↗</a>
+      </div>
+    </div>
+    <section class="ped-er__group"><h3>소아응급실</h3>
+      <p>첨부 자료의 24시간 응급실 목록입니다. 소아 환자 수용 여부를 먼저 확인하세요.</p><ul>
+        <li><div><strong>서울성모병원</strong><span>반포</span></div><a href="tel:0222582020" aria-label="서울성모병원 전화 02-2258-2020">02-2258-2020</a></li>
+        <li><div><strong>삼성서울병원</strong><span>일원동</span></div><a href="tel:0234102053" aria-label="삼성서울병원 전화 02-3410-2053">02-3410-2053</a></li>
+        <li><div><strong>중앙대병원</strong><span>흑석동</span></div><a href="tel:0262992937" aria-label="중앙대병원 전화 02-6299-2937">02-6299-2937</a></li>
+        <li><div><strong>서울아산병원</strong><span>잠실</span></div><a href="tel:16887575" aria-label="서울아산병원 전화 1688-7575">1688-7575</a></li>
+        <li><div><strong>강북삼성병원</strong></div><a href="tel:0220012001" aria-label="강북삼성병원 전화 02-2001-2001">02-2001-2001</a></li>
+      </ul>
+    </section>
+    <section class="ped-er__group"><h3>달빛어린이병원</h3>
+      <p>평일 야간과 주말·공휴일 경증 외래</p><ul>
+        <li><div><strong>기쁨병원</strong><span>서초동 · 365일 자정까지</span></div><a href="tel:025701234" aria-label="기쁨병원 전화 02-570-1234">02-570-1234</a></li>
+        <li><div><strong>연세곰돌이소아청소년과</strong><span>방배동 · 매일 자정까지</span></div><a href="tel:025964585" aria-label="연세곰돌이소아청소년과 전화 02-596-4585">02-596-4585</a></li>
+        <li><div><strong>연세도우리소아청소년과</strong><span>개포동 · 평일 23시 · 주말·공휴일 18시까지</span></div><a href="tel:024592024" aria-label="연세도우리소아청소년과 전화 02-459-2024">02-459-2024</a></li>
+        <li><div><strong>세곡달빛의원</strong><span>세곡동 · 평일 23시 · 주말·공휴일 21시 30분까지</span></div><a href="tel:024590119" aria-label="세곡달빛의원 전화 02-459-0119">02-459-0119</a></li>
+      </ul>
+    </section>
+    <section class="ped-er__group"><h3>우리아이 안심의원</h3>
+      <p>평일 야간 진료</p><ul>
+        <li><div><strong>반포키즈소아청소년과</strong><span>잠원동 · 평일 21시까지</span></div><a href="tel:025337075" aria-label="반포키즈소아청소년과 전화 02-533-7075">02-533-7075</a></li>
+      </ul>
+    </section>
+    <section class="ped-er__group"><h3>야간상담센터</h3>
+      <p>첨부 자료 기준 21시~자정</p><ul>
+        <li><div><strong>기쁨병원</strong><span>서초동</span></div><a href="tel:025701234" aria-label="기쁨병원 전화 02-570-1234">02-570-1234</a></li>
+        <li><div><strong>연세곰돌이소아청소년과</strong><span>방배동</span></div><a href="tel:025964585" aria-label="연세곰돌이소아청소년과 전화 02-596-4585">02-596-4585</a></li>
+      </ul>
+    </section>
+  </section>
+
   <!-- ===== 예방접종 ===== -->
   <section id="view-vaccine" class="view vaccine" role="region" aria-labelledby="vaccine-title" hidden>
     <div class="notes__head">
@@ -462,9 +506,9 @@
     <button type="button" class="toast__close" id="toast-close" aria-label="알림 닫기">×</button>
   </div>
 
-  <script src="./firebase-config.js?v=20261220n"></script>
-  <script src="./app.js?v=20261220n"></script>
-  <script src="./sync.js?v=20261220n"></script>
+  <script src="./firebase-config.js?v=20261220o"></script>
+  <script src="./app.js?v=20261220o"></script>
+  <script src="./sync.js?v=20261220o"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
