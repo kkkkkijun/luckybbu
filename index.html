@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="luckybbu">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="./style.css?v=20261220o">
+  <link rel="stylesheet" href="./style.css?v=20261220p">
 </head>
 <body>
   <a class="skip-link" href="#main-area">본문으로 건너뛰기</a>
@@ -267,6 +267,39 @@
       <button type="button" class="btn btn--primary btn--small" id="add-support-btn">항목 추가</button>
     </div>
     <div class="supports-stats" id="supports-stats"></div>
+    <section class="local-health" aria-labelledby="mapo-care-title">
+      <h3 id="mapo-care-title">마포구 모자보건 서비스</h3>
+      <details>
+        <summary>생애초기 건강관리사업 <small>무료 가정방문</small></summary>
+        <dl>
+          <dt>대상</dt><dd>마포구에 주소를 둔 임신 20주부터의 임산부와 만 2세 미만 영유아 가정</dd>
+          <dt>등록</dt><dd>연중 · 임신 20주부터 아기 생후 6주까지</dd>
+          <dt>서비스</dt><dd>간호사가 가정에 방문해 산모의 영양·산후 우울, 아기의 수유·예방접종·황달, 신생아 돌보기 등을 상담합니다. 필요하면 사회복지사가 복지서비스에 연계하며 부모 모임도 운영합니다.</dd>
+          <dt>방문 횟수</dt><dd>기본방문은 출산 후 8주 이내 1회입니다. 지속방문 대상 가정에는 산전부터 아동 만 2세까지 25회 방문합니다.</dd>
+          <dt>신청</dt><dd>e보건소 → 임산부 지원 → 생애초기 건강관리 신청</dd>
+        </dl>
+        <div class="local-health__links"><a href="https://www.e-health.go.kr/" target="_blank" rel="noopener noreferrer">e보건소</a><a href="tel:0231539067">02-3153-9067~9070 문의</a></div>
+      </details>
+      <details>
+        <summary>임산부 구강관리 <small>사전예약 필수</small></summary>
+        <dl>
+          <dt>대상</dt><dd>마포구 관내 임신 24주부터 출산 후 6개월 이내의 임산부</dd>
+          <dt>지원</dt><dd>구강검진, 불소도포 또는 불소양치용액, 구강관리 용품 제공</dd>
+          <dt>이용</dt><dd>구강보건센터에 전화로 예약한 뒤 방문</dd>
+        </dl>
+        <div class="local-health__links"><a href="tel:0231539170">구강보건센터 02-3153-9170</a></div>
+      </details>
+      <details>
+        <summary>산전·산후 우울증 상담 <small>평일 09:00~18:00 · 무료</small></summary>
+        <dl>
+          <dt>대상</dt><dd>산전·산후 우울증 상담을 원하는 마포구민</dd>
+          <dt>이용</dt><dd>마포구정신건강복지센터에 전화하거나 홈페이지에서 온라인 상담을 신청합니다.</dd>
+          <dt>절차</dt><dd>전화 예약 → 센터 방문 또는 가정방문 → 정신건강 상담·평가 → 사례관리 서비스</dd>
+        </dl>
+        <div class="local-health__links"><a href="tel:0232724937">02-3272-4937~4939 상담</a><a href="http://mmhwc.or.kr/" target="_blank" rel="noopener noreferrer">센터 온라인 상담</a></div>
+      </details>
+      <p class="local-health__note">첨부한 마포구 안내책자 기준입니다. 신청 전 대상과 운영 여부를 확인하세요.</p>
+    </section>
     <ul class="support-list" id="support-list"></ul>
     <div class="modal" id="support-modal" hidden></div>
   </section>
@@ -324,6 +357,25 @@
       </div>
     </div>
     <div id="vaccine-body" class="baby-body"></div>
+    <section class="local-health" aria-labelledby="vx-local-title">
+      <h3 id="vx-local-title">추가 접종·국가 지원 안내</h3>
+      <details>
+        <summary>HPV·고위험군 폐렴구균</summary>
+        <dl>
+          <dt>HPV</dt><dd>첨부 표의 11~12세 일정에 1·2차가 표시돼 있습니다. 실제 접종 횟수와 무료 지원 대상은 예방접종도우미에서 확인하세요.</dd>
+          <dt>PPSV23</dt><dd>첨부 표의 폐렴구균 다당백신은 고위험군에 한해 접종합니다. 대상과 접종 시기는 의료진에게 확인하세요.</dd>
+        </dl>
+      </details>
+      <details>
+        <summary>무료 접종 기관·예약·문의</summary>
+        <ul>
+          <li>국가예방접종은 지원 대상에 해당하면 주민등록 주소지와 관계없이 위탁의료기관에서 무료로 받을 수 있습니다.</li>
+          <li>BCG 피내용 접종은 위탁의료기관에 전화로 예약하세요. 기관별로 접종 가능한 백신이 다를 수 있습니다.</li>
+          <li>예방접종도우미에서 ‘지정의료기관 찾기’를 열어 지역과 접종할 백신을 확인하세요.</li>
+        </ul>
+        <div class="local-health__links"><a href="https://nip.kdca.go.kr/" target="_blank" rel="noopener noreferrer">예방접종도우미</a><a href="tel:0231539091">마포구 02-3153-9091</a><a href="tel:0231539094">02-3153-9094</a></div>
+      </details>
+    </section>
     <div class="modal" id="vx-modal" role="dialog" aria-modal="true" aria-labelledby="vx-sheet-title" hidden><div class="modal__box"></div></div>
   </section>
 
@@ -506,9 +558,9 @@
     <button type="button" class="toast__close" id="toast-close" aria-label="알림 닫기">×</button>
   </div>
 
-  <script src="./firebase-config.js?v=20261220o"></script>
-  <script src="./app.js?v=20261220o"></script>
-  <script src="./sync.js?v=20261220o"></script>
+  <script src="./firebase-config.js?v=20261220p"></script>
+  <script src="./app.js?v=20261220p"></script>
+  <script src="./sync.js?v=20261220p"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {

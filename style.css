@@ -2651,3 +2651,17 @@ body[data-space="yun"] { padding-bottom: calc(24px + env(safe-area-inset-bottom,
 .ped-er__group li + li { border-top: 1px solid var(--border); }
 .ped-er__group li span { display: block; font-size: .8rem; }
 .ped-er__group li a { display: inline-flex; align-items: center; min-height: 44px; color: var(--lav-ink); font-weight: 700; font-size: .86rem; }
+
+.local-health { margin: 14px 0; max-width: 720px; padding: 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); }
+.local-health h3 { margin: 0 0 8px; font-size: 1rem; }
+.local-health details { border-top: 1px solid var(--border); }
+.local-health summary { padding: 12px 0; cursor: pointer; font-size: .9rem; font-weight: 700; }
+.local-health summary small { color: var(--muted); font-weight: 400; }
+.local-health dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 9px; font-size: .85rem; }
+.local-health dt { font-weight: 700; }
+.local-health dd { margin: 0; }
+.local-health ul { margin: 0; padding-left: 20px; font-size: .85rem; }
+.local-health li + li { margin-top: 6px; }
+.local-health__links { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 5px; }
+.local-health__links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--lav-ink); font-size: .85rem; font-weight: 700; }
+.local-health__note { margin: 8px 0 0; color: var(--muted); font-size: .78rem; }
