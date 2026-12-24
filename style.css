@@ -2665,3 +2665,13 @@ body[data-space="yun"] { padding-bottom: calc(24px + env(safe-area-inset-bottom,
 .local-health__links { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 5px; }
 .local-health__links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--lav-ink); font-size: .85rem; font-weight: 700; }
 .local-health__note { margin: 8px 0 0; color: var(--muted); font-size: .78rem; }
+
+.checkup-schedule { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: .8rem; text-align: left; }
+.checkup-schedule th, .checkup-schedule td { padding: 6px 5px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.checkup-schedule thead { background: var(--lav-soft); }
+.checkup-schedule th:first-child, .checkup-schedule td:nth-child(2) { white-space: nowrap; }
+.local-health ol { margin: 4px 0; padding-left: 20px; font-size: .85rem; }
+.checkup-area { margin: 0 0 0 8px; }
+.local-health .checkup-clinics { list-style: none; padding: 0; }
+.checkup-clinics li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; padding: 0 6px; }
+.checkup-clinics a { display: inline-flex; align-items: center; min-height: 44px; color: var(--lav-ink); font-weight: 700; }
