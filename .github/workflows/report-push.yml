@@ -38,4 +38,6 @@ jobs:
         env:
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           PUSH_ROOM_ID: ${{ secrets.PUSH_ROOM_ID }}
+          PUSH_AUTH_EMAIL: ${{ secrets.PUSH_AUTH_EMAIL }}
+          PUSH_AUTH_PASSWORD: ${{ secrets.PUSH_AUTH_PASSWORD }}
           PUSH_TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.test && '1' || '' }}
