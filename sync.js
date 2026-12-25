@@ -75,7 +75,12 @@
   var pending = readPending();
   function addPending(roomId, updates) {
     if (!pending || pending.roomId !== roomId) pending = { roomId: roomId, updates: {} };
-    Object.keys(updates).forEach(function (k) { pending.updates[k] = updates[k]; });
+    Object.keys(updates).forEach(function (key) {
+      Object.keys(pending.updates).forEach(function (old) {
+        if (old.indexOf(key + '/') === 0 || key.indexOf(old + '/') === 0) delete pending.updates[old];
+      });
+      pending.updates[key] = updates[key];
+    });
     writePending(pending);
   }
   function clearPending(roomId, updates) {
@@ -135,7 +140,13 @@
     doc.goalBalances = monthMap(gl.balances);
     doc.supportTracking = s.supportTracking || {};
     doc.goal = { title: gl.title || '', target: gl.target || 0, current: gl.current || 0, due: gl.due || '', updated: gl.updated || 0,
-      accounts: (gl.accounts || []).map(function (a) { return { id: a.id, name: a.name || '', color: a.color || '', amount: a.amount || 0, saving: !!a.saving, monthly: a.monthly || 0, start: a.start || '', end: a.end || '' }; }) };
+      accounts: {}, accountOrder: [] };
+    (gl.accounts || []).forEach(function (account) {
+      var id = account.id;
+      doc.goal.accountOrder.push(id);
+      doc.goal.accounts['a-' + id] = { id: id, name: account.name || '', color: account.color || '', amount: account.amount || 0,
+        saving: !!account.saving, monthly: account.monthly || 0, start: account.start || '', end: account.end || '' };
+    });
     doc.birthDate = s.birthDate || '';
     doc.growth = {};
     (s.growth || []).forEach(function (g) { doc.growth[g.id] = { date: g.date || '', weight: typeof g.weight === 'number' ? g.weight : null, height: typeof g.height === 'number' ? g.height : null, head: typeof g.head === 'number' ? g.head : null, memo: g.memo || '' }; });
@@ -215,6 +226,14 @@
     return arr;
   }
 
+  function goalAccounts(goal) {
+    var accounts = asArr(goal.accounts), order = asArr(goal.accountOrder);
+    if (!order.length) return accounts;
+    var positions = new Map(order.map(function (id, i) { return [id, i]; }));
+    function position(account) { return positions.has(account.id) ? positions.get(account.id) : order.length; }
+    return accounts.filter(Boolean).sort(function (a, b) { return position(a) - position(b); });
+  }
+
   function stateFromDoc(doc) {
     doc = doc || {};
     return {
@@ -231,7 +250,7 @@
       weekBase: typeof doc.weekBase === 'string' ? doc.weekBase : '',
       hospDoneAt: typeof doc.hospDoneAt === 'number' ? doc.hospDoneAt : 0,
       supportTracking: doc.supportTracking || {},
-      goal: doc.goal && typeof doc.goal === 'object' ? Object.assign({}, doc.goal, { balances: monthMap(doc.goalBalances) }) : null,
+      goal: doc.goal && typeof doc.goal === 'object' ? Object.assign({}, doc.goal, { accounts: goalAccounts(doc.goal), balances: monthMap(doc.goalBalances) }) : null,
       birthDate: typeof doc.birthDate === 'string' ? doc.birthDate : '',
       growth: Object.keys(doc.growth || {}).map(function (id) { var g = doc.growth[id] || {}; return { id: id, date: g.date || '', weight: typeof g.weight === 'number' ? g.weight : null, height: typeof g.height === 'number' ? g.height : null, head: typeof g.head === 'number' ? g.head : null, memo: g.memo || '' }; }),
       careTasks: sortedEntries(doc.careTasks).map(function (t) { return { id: t.id, place: t.place || 'hosp', rel: typeof t.rel === 'number' ? t.rel : 0, all: t.all === true, text: t.text || '', why: t.why || '', link: t.link || '', done: t.done === true }; }),
@@ -311,7 +330,33 @@
     Object.keys(oldTracking).forEach(function (key) {
       if (!Object.prototype.hasOwnProperty.call(tracking, key)) updates['supportTracking/' + key] = null;
     });
-    if (JSON.stringify(prev.goal || null) !== JSON.stringify(next.goal || null)) updates.goal = next.goal;
+    var oldGoal = prev.goal, newGoal = next.goal;
+    if (!oldGoal || !newGoal) {
+      if (oldGoal !== newGoal) updates.goal = newGoal || null;
+    } else {
+      ['title', 'target', 'current', 'due', 'updated'].forEach(function (key) {
+        if (oldGoal[key] !== newGoal[key]) updates['goal/' + key] = newGoal[key];
+      });
+      if (JSON.stringify(asArr(oldGoal.accountOrder)) !== JSON.stringify(newGoal.accountOrder)) {
+        updates['goal/accountOrder'] = newGoal.accountOrder;
+      }
+      var oldAccounts = oldGoal.accounts || {};
+      // Convert legacy arrays once. Later changes address accounts by ID, regardless of display order.
+      if (!oldGoal.accountOrder && Object.keys(oldAccounts).some(function (key) { return key.indexOf('a-') !== 0; })) {
+        updates['goal/accounts'] = newGoal.accounts;
+      } else {
+        Object.keys(newGoal.accounts).forEach(function (key) {
+          var oldAccount = oldAccounts[key], account = newGoal.accounts[key], path = 'goal/accounts/' + key;
+          if (!oldAccount) updates[path] = account;
+          else Object.keys(account).forEach(function (field) {
+            if (account[field] !== oldAccount[field]) updates[path + '/' + field] = account[field];
+          });
+        });
+        Object.keys(oldAccounts).forEach(function (key) {
+          if (!newGoal.accounts[key]) updates['goal/accounts/' + key] = null;
+        });
+      }
+    }
     if ((prev.birthDate || '') !== (next.birthDate || '')) updates.birthDate = next.birthDate || '';
     if (JSON.stringify(prev.careDates || null) !== JSON.stringify(next.careDates || null)) updates.careDates = next.careDates || null;
     if ((prev.anniversary || '') !== (next.anniversary || '')) updates.anniversary = next.anniversary || '';
@@ -342,9 +387,10 @@
       doc = doc || { version: 1, categories: {}, items: {}, notes: {}, highlights: '' };
       Object.keys(updates).forEach(function (path) {
         var parts = path.split('/');
-        if (parts.length === 1) { if (updates[path] === null) delete doc[parts[0]]; else doc[parts[0]] = updates[path]; return; }
-        doc[parts[0]] = doc[parts[0]] || {};
-        if (updates[path] === null) delete doc[parts[0]][parts[1]]; else doc[parts[0]][parts[1]] = updates[path];
+        var last = parts.pop(), parent = doc;
+        parts.forEach(function (part) { parent[part] = parent[part] || {}; parent = parent[part]; });
+        if (updates[path] === null) delete parent[last];
+        else parent[last] = updates[path];
       });
       return doc;
     }
@@ -405,27 +451,32 @@
 
   function firebaseAdapter() {
     var base = 'https://www.gstatic.com/firebasejs/' + SDK_VERSION + '/';
-    var ready = Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-database.js')]).then(function (mods) {
-      var appMod = mods[0], dbMod = mods[1];
-      var fbApp = appMod.initializeApp(config);
-      var db = dbMod.getDatabase(fbApp);
-      return { db: db, m: dbMod };
-    }, function (err) {
-      var e = new Error('네트워크 문제로 가족 공유 서버에 연결하지 못했습니다. 기록은 이 기기에 저장되며, 인터넷이 연결되면 자동으로 다시 시도합니다.');
-      e.code = 'SDK_LOAD'; e.cause = err;
-      throw e;
-    });
+    var loading;
+    function ready() {
+      if (loading) return loading;
+      loading = Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-database.js')]).then(function (mods) {
+        var appMod = mods[0], dbMod = mods[1];
+        var fbApp = appMod.initializeApp(config), db = dbMod.getDatabase(fbApp);
+        return { db: db, m: dbMod };
+      }).catch(function (err) {
+        var error = new Error('가족 공유 서버에 연결하지 못했어요. 네트워크를 확인해 주세요.');
+        error.code = 'SDK_LOAD'; error.cause = err;
+        loading = null;
+        throw error;
+      });
+      return loading;
+    }
     function roomRef(fb, roomId) { return fb.m.ref(fb.db, 'rooms/' + roomId); }
     return {
       get: function (roomId) {
-        return ready.then(function (fb) { return fb.m.get(roomRef(fb, roomId)); }).then(function (snap) { return snap.exists() ? snap.val() : null; });
+        return ready().then(function (fb) { return fb.m.get(roomRef(fb, roomId)); }).then(function (snap) { return snap.exists() ? snap.val() : null; });
       },
       update: function (roomId, updates) {
-        return ready.then(function (fb) { return fb.m.update(roomRef(fb, roomId), updates); });
+        return ready().then(function (fb) { return fb.m.update(roomRef(fb, roomId), updates); });
       },
       subscribe: function (roomId, cb, onError) {
         var off = null, cancelled = false;
-        ready.then(function (fb) {
+        ready().then(function (fb) {
           if (cancelled) return;
           off = fb.m.onValue(roomRef(fb, roomId), function (snap) { cb(snap.exists() ? snap.val() : null); }, function (err) { if (onError) onError(err); });
         }, function (err) { if (onError) onError(err); });
@@ -433,14 +484,14 @@
       },
       onConnection: function (cb) {
         var off = null, cancelled = false;
-        ready.then(function (fb) {
+        ready().then(function (fb) {
           if (cancelled) return;
           off = fb.m.onValue(fb.m.ref(fb.db, '.info/connected'), function (snap) { cb(snap.val() === true); });
         }, function () { cb(false); });
         return function () { cancelled = true; if (off) off(); };
       },
       pushActivity: function (roomId, entry) {
-        return ready.then(function (fb) {
+        return ready().then(function (fb) {
           var aref = fb.m.ref(fb.db, 'rooms/' + roomId + '/activity');
           return fb.m.push(aref, entry).then(function () {
             // keep the log bounded: drop oldest beyond 120
@@ -455,14 +506,13 @@
       },
       subscribeActivity: function (roomId, cb) {
         var off = null, cancelled = false;
-        ready.then(function (fb) {
+        ready().then(function (fb) {
           if (cancelled) return;
           var q = fb.m.query(fb.m.ref(fb.db, 'rooms/' + roomId + '/activity'), fb.m.limitToLast(100));
           off = fb.m.onValue(q, function (snap) { cb(activityList(snap.exists() ? snap.val() : {})); }, function () { cb([]); });
         }, function () { cb([]); });
         return function () { cancelled = true; if (off) off(); };
-      },
-      ready: ready
+      }
     };
   }
 
@@ -598,6 +648,13 @@
     if (!Object.keys(updates).length) return;
     sync.lastDoc = next;
     var room = sync.roomId;
+    var queued = pendingFor(room);
+    if (queued && Object.keys(updates).some(function (key) {
+      return key.indexOf('goal/') === 0 && Object.keys(queued).some(function (old) { return key.indexOf(old + '/') === 0; });
+    })) {
+      Object.keys(updates).forEach(function (key) { if (key.indexOf('goal/') === 0) delete updates[key]; });
+      updates.goal = next.goal;
+    }
     addPending(room, updates);
     sync.adapter.update(room, updates).then(function () {
       clearPending(room, updates);
