@@ -1,0 +1,30 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "roomMembers": {
+      ".read": false,
+      ".write": false
+    },
+    "pushWorkers": {
+      ".read": false,
+      ".write": false
+    },
+    "rooms": {
+      "$room": {
+        ".read": "auth != null && root.child('roomMembers').child($room).child(auth.uid).val() === true",
+        ".write": "auth != null && root.child('roomMembers').child($room).child(auth.uid).val() === true",
+        "push": {
+          ".read": "auth != null && root.child('pushWorkers').child($room).child(auth.uid).val() === true",
+          "$device": {
+            ".write": "auth != null && root.child('pushWorkers').child($room).child(auth.uid).val() === true && !newData.exists()"
+          }
+        },
+        "pushLog": {
+          ".read": "auth != null && root.child('pushWorkers').child($room).child(auth.uid).val() === true",
+          ".write": "auth != null && root.child('pushWorkers').child($room).child(auth.uid).val() === true"
+        }
+      }
+    }
+  }
+}

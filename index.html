@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="referrer" content="no-referrer">
   <meta name="description" content="우리 가족 포털 luckybbu — 이도로그(출산·육아 준비)과 가계부를 한곳에서">
   <meta name="theme-color" content="#FFFBF8">
   <title>luckybbu</title>
@@ -16,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="luckybbu">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="./style.css?v=20261220s">
+  <link rel="stylesheet" href="./style.css?v=20261220t">
 </head>
 <body>
   <a class="skip-link" href="#main-area">본문으로 건너뛰기</a>
@@ -296,7 +297,7 @@
           <dt>이용</dt><dd>마포구정신건강복지센터에 전화하거나 홈페이지에서 온라인 상담을 신청합니다.</dd>
           <dt>절차</dt><dd>전화 예약 → 센터 방문 또는 가정방문 → 정신건강 상담·평가 → 사례관리 서비스</dd>
         </dl>
-        <div class="local-health__links"><a href="tel:0232724937">02-3272-4937~4939 상담</a><a href="http://mmhwc.or.kr/" target="_blank" rel="noopener noreferrer">센터 온라인 상담</a></div>
+        <div class="local-health__links"><a href="tel:0232724937">02-3272-4937~4939 상담</a><a href="https://mmhwc.or.kr/" target="_blank" rel="noopener noreferrer">센터 온라인 상담</a></div>
       </details>
       <p class="local-health__note">첨부한 마포구 안내책자 기준입니다. 신청 전 대상과 운영 여부를 확인하세요.</p>
     </section>
@@ -439,7 +440,9 @@
       <div class="ped-er__actions">
         <a class="btn btn--small ped-er__urgent" href="tel:119">119 전화</a>
         <a class="btn btn--small" href="https://www.e-gen.or.kr/egen/main.do" target="_blank" rel="noopener noreferrer">응급의료포털 E-Gen ↗</a>
+        <a class="btn btn--small" href="https://www.119.go.kr/Center119/" target="_blank" rel="noopener noreferrer">소방청 119 안전신고센터 ↗</a>
       </div>
+      <p><strong>응급의료포털 연결이 어려우면</strong> 119에 전화해 안내를 받으세요.</p>
     </div>
     <section class="ped-er__group"><h3>소아응급실</h3>
       <p>첨부 자료의 24시간 응급실 목록입니다. 소아 환자 수용 여부를 먼저 확인하세요.</p><ul>
@@ -643,6 +646,7 @@
         <button type="button" class="btn btn--small" data-action="open-supports">🏛️ 정부 출산 지원 체크리스트</button>
         <button type="button" class="btn btn--small" id="clear-subs-btn">상세 분류 전체 해제</button>
         <button type="button" class="btn btn--small btn--danger" id="clear-items-btn">준비물 전체 삭제</button>
+        <button type="button" class="btn btn--small" id="previous-reset-backup">초기화 직전 백업 받기</button>
         <button type="button" class="btn btn--small btn--danger" id="reset-btn">기본 목록으로 초기화</button>
       </div>
       <p class="settings-card__text">기록은 이 기기의 브라우저에 저장됩니다. 가족 공유를 연결하면 같은 코드를 쓰는 기기끼리 함께 바뀝니다.</p>
@@ -681,9 +685,9 @@
     <button type="button" class="toast__close" id="toast-close" aria-label="알림 닫기">×</button>
   </div>
 
-  <script src="./firebase-config.js?v=20261220s"></script>
-  <script src="./app.js?v=20261220s"></script>
-  <script src="./sync.js?v=20261220s"></script>
+  <script src="./firebase-config.js?v=20261220t"></script>
+  <script src="./app.js?v=20261220t"></script>
+  <script src="./sync.js?v=20261220t"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {

@@ -1,0 +1,33 @@
+name: 사이트 회귀 검사
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          for file in app.js sync.js sw.js firebase-config.js; do node --check "$file" || exit 1; done
+          python -m json.tool firebase.database.rules.json >/dev/null
+          python -B -m unittest discover -s tests
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python -B tests/browser_regression.py
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-failure
+          path: test-results/
+          if-no-files-found: ignore
