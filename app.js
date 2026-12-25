@@ -7550,6 +7550,7 @@ datesSorted().forEach(function (d) {
     A.gapMin = gaps.length ? gaps.reduce(function (m, g) { return g.ms < m.ms ? g : m; }) : null;
     var lastFeedT = ix.feeds.length ? ix.feeds[ix.feeds.length - 1].t : null;
     A.lastFeedT = lastFeedT;
+    A.lastDiaperT = ix.diapers.length ? ix.diapers[ix.diapers.length - 1].t : null;
     var g3from = dateOf(isoOf(addDays(dateOf(today), -3))).getTime(), g10from = dateOf(isoOf(addDays(dateOf(today), -10))).getTime(), todayStart = dateOf(today).getTime();
     var allGaps = []; for (var gj = 1; gj < ix.feeds.length; gj++) { var gg = ix.feeds[gj].t - ix.feeds[gj - 1].t; if (gg > 0 && gg <= FA_GUIDE.gapMaxH * 3600000) allGaps.push({ ms: gg, at: ix.feeds[gj].t }); }
     A.gapRecent = avgGap(allGaps.filter(function (g) { return g.at >= g3from && g.at < todayStart; }));
@@ -7844,18 +7845,23 @@ datesSorted().forEach(function (d) {
     var A = faAnalyze(Date.now());
     return { A: A, today: A.td.ml, ref: A.ref ? A.ref.lo : 0, pct: A.ref && A.td.ml ? Math.round(A.td.ml / A.ref.lo * 100) : null };
   }
+  function faPortalTimeHtml(label, timestamp) {
+    var date = timestamp === null ? null : new Date(timestamp);
+    return '<span><small>' + label + '</small><b>' + (date ? timeStampOf(date) : '—') + '</b>' +
+      (date && dayKey(timestamp) !== todayStamp() ? '<em>' + md(date) + '</em>' : '') + '</span>';
+  }
   function faPortalCardHtml() {
     if (!state.birthDate) return '';
     var b = faBrief();
     if (!b) return '';
-    var A = b.A, last = A.lastFeedT ? new Date(A.lastFeedT) : null;
-    return '<button type="button" class="fa-pcard" data-action="open-feeding" aria-label="수유 분석 열기">' +
+    var A = b.A;
+    return '<button type="button" class="fa-pcard" data-action="open-feeding" aria-label="수유 분석 열기" aria-describedby="portal-feeding-summary">' +
       '<span class="fa-pcard__head"><b>🍼 오늘의 수유</b>' + faChip(A.level) + '</span>' +
-      '<span class="fa-pcard__grid">' +
+      '<span class="fa-pcard__grid" id="portal-feeding-summary">' +
       '<span><small>참고량</small><b>' + (A.ref ? (A.ref.lo === A.ref.hi ? formatNumber(A.ref.lo) : formatNumber(A.ref.lo) + '~' + formatNumber(A.ref.hi)) : '—') + '</b>' + (A.ref ? '<em>ml' + (b.pct !== null ? ' · ' + b.pct + '%' : '') + '</em>' : '') + '</span>' +
       '<span><small>현 수유량</small><b>' + (A.td.formulaN ? faMl(A.td.ml) : '—') + '</b></span>' +
-      '<span><small>마지막 수유시간</small><b>' + (last ? timeStampOf(last) : '—') + '</b>' +
-      (last && dayKey(A.lastFeedT) !== todayStamp() ? '<em>' + md(last) + '</em>' : '') + '</span>' +
+      faPortalTimeHtml('마지막 수유시간', A.lastFeedT) +
+      faPortalTimeHtml('마지막 대소변 시간', A.lastDiaperT) +
       '</span></button>';
   }
   function saveFeedPlan(form) {
