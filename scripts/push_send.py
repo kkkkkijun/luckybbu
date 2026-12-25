@@ -4,7 +4,7 @@
 보안 규칙상 방 ID를 아는 쪽만 읽고 쓸 수 있으므로, 방 ID와 VAPID 비밀 키는 GitHub Secrets에 둔다.
   - VAPID_PRIVATE_KEY : openssl로 만든 PEM 전체
   - PUSH_ROOM_ID      : 가족 공유 방 ID
-같은 달에 두 번 보내지 않도록 rooms/<방>/pushLog/report 에 보낸 달(YYYY-MM)을 적는다.
+기기별 전송 결과는 pushLog/deliveries에 기록하며, 실패한 기기는 다음 실행에서 재시도한다.
 """
 import datetime
 import json
@@ -12,6 +12,7 @@ import os
 import re
 import sys
 import tempfile
+import urllib.error
 import urllib.request
 
 from pywebpush import WebPushException, webpush
@@ -47,15 +48,21 @@ def main():
         sys.exit('VAPID_PRIVATE_KEY 시크릿이 없거나 PEM 형식이 아니에요')
 
     base = f'{db_url()}/rooms/{room}'
+
+    def db(method, path, body=None):
+        try:
+            return call(method, f'{base}/{path}.json', body)
+        except urllib.error.URLError:
+            raise RuntimeError('푸시 기록 저장소 요청에 실패했습니다.') from None
     now = datetime.datetime.now(KST)
     prev = now.replace(day=1) - datetime.timedelta(days=1)
     ym = prev.strftime('%Y-%m')
 
-    if not test and call('GET', f'{base}/pushLog/report.json') == ym:
+    if not test and db('GET', 'pushLog/report') == ym:
         print(f'{ym} 리포트 알림은 이미 보냈어요. 건너뜀')
         return
 
-    subs = call('GET', f'{base}/push.json') or {}
+    subs = db('GET', 'push') or {}
     if not subs:
         print('알림을 켠 기기가 없어요. 앱 › 가계부 › 리포트에서 "이 폰에서 알림 켜기"를 눌러 주세요')
         return
@@ -71,33 +78,41 @@ def main():
         key_path = f.name
     os.chmod(key_path, 0o600)
 
-    sent = 0
+    delivered_path = f'pushLog/deliveries/{ym}'
+    delivered = {} if test else (db('GET', delivered_path) or {})
+    sent = skipped = failed = expired = 0
     try:
         for sid, s in subs.items():
-            if not isinstance(s, dict) or not s.get('endpoint'):
+            if not isinstance(s, dict) or not s.get('endpoint') or not re.fullmatch(r'[a-z0-9]{3,32}', sid):
+                failed += 1
+                continue
+            if delivered.get(sid) is True:
+                skipped += 1
                 continue
             info = {'endpoint': s['endpoint'], 'keys': s.get('keys') or {}}
             try:
                 # 클레임은 기기마다 새로 만든다 (보내는 곳마다 aud가 다름)
                 webpush(subscription_info=info, data=payload, vapid_private_key=key_path,
                         vapid_claims={'sub': VAPID_SUB}, ttl=86400, timeout=20)
+                if not test:
+                    db('PUT', f'{delivered_path}/{sid}', True)
                 sent += 1
-                print(f'보냄: {s.get("who") or sid}')
             except WebPushException as e:
                 code = getattr(e.response, 'status_code', None)
                 if code in (404, 410):
-                    call('DELETE', f'{base}/push/{sid}.json')
-                    print(f'만료된 기기 정리: {s.get("who") or sid}')
+                    db('DELETE', f'push/{sid}')
+                    expired += 1
                 else:
-                    print(f'보내기 실패 ({code}): {s.get("who") or sid}')
+                    failed += 1
+                    print(f'보내기 실패 ({code})')
     finally:
         os.remove(key_path)
 
-    if sent and not test:
-        call('PUT', f'{base}/pushLog/report.json', ym)
-    print(f'완료: {sent}/{len(subs)}대')
-    if not sent:
+    print(f'전송 {sent}대, 이미 전송 {skipped}대, 만료 {expired}대, 실패 {failed}대')
+    if failed:
         sys.exit(1)
+    if not test:
+        db('PUT', 'pushLog/report', ym)
 
 
 if __name__ == '__main__':

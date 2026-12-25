@@ -1,0 +1,129 @@
+"""Isolated browser regression checks. No production Firebase or family records."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+REPORT = ROOT / 'test-results'
+
+
+def open_portal(page):
+    if not page.locator('#view-portal').is_visible():
+        page.locator('[data-action="space-back"]:visible, [data-action="go-portal"]:visible').first.click()
+    page.locator('#view-portal').wait_for()
+
+
+def checks(page):
+    page.goto(URL + '?sync=mock')
+    page.locator('#view-portal').wait_for()
+    assert page.evaluate('ChecklistApp.getState().ledgerMemos.length === 0')
+    assert page.evaluate("ChecklistApp.getState().dueDate === '' && ChecklistApp.getState().anniversary === ''")
+
+    # Drive the actual UI, with only the initial synthetic data supplied via the app's public API.
+    page.evaluate("""() => {
+      const state = ChecklistApp.getState();
+      state.birthDate = '2026-11-01';
+      state.ledger = [{id:'fixture',date:'2026-12-20',amount:1000,cat:'식비',type:'out',text:'점검용 식비'}];
+      state.babyLog = [{id:'fixture',t:Date.parse('2026-12-20T11:20+09:00'),kind:'pee'}];
+      state.goal = {title:'점검용 목돈',target:100000,accounts:[{id:'joint',amount:1000},{id:'p1',amount:2000}]};
+      ChecklistApp.applyRemote(state);
+    }""")
+    assert page.locator('.fa-pcard__grid > span').last.locator('b').inner_text() == '11:20'
+    page.locator('[data-space=ledger]').click()
+    page.locator('[data-action=ledger-tab][data-tab=list]').click()
+    page.locator('.ledger-stack button[data-cat=식비]').click()
+    assert '1건 · 1,000원' in page.locator('#ledger-list-title').inner_text()
+    assert page.locator('.ledger-row').count() == 1
+    open_portal(page)
+
+    room = page.evaluate('ChecklistSync.createRoom()')
+    other = page.context.new_page()
+    other.clock.install(time='2026-12-20T07:00:00Z')
+    other.goto(URL + '?sync=mock&room=' + room)
+    other.wait_for_function("ChecklistSync.getState().status==='online'")
+    for tab in [page, other]:
+        open_portal(tab)
+        tab.locator('.goal__add').click()
+    page.bring_to_front()
+    page.locator('#acc-amt-joint').fill('1500')
+    page.locator('.goal-form__save').click()
+    other.bring_to_front()
+    other.evaluate('document.activeElement.blur()')
+    other.wait_for_function("ChecklistApp.getState().goal.accounts[0].amount===1500")
+    other.locator('#acc-amt-p1').fill('2500')
+    other.locator('.goal-form__save').click()
+    page.wait_for_function("ChecklistApp.getState().goal.accounts[1].amount===2500")
+    assert page.evaluate('ChecklistApp.getState().goal.accounts[0].amount') == 1500
+    other.close()
+    page.evaluate('ChecklistSync.leaveRoom()')
+
+    page.evaluate("""() => {
+      const match = window.matchMedia;
+      window.matchMedia = q => q.includes('display-mode') ? { matches: true } : match(q);
+      Object.defineProperty(navigator, 'canShare', {value: () => true});
+      Object.defineProperty(navigator, 'share', {configurable: true, value: () => {
+        window.auditShareCancelled = true;
+        return Promise.reject(new DOMException('Cancelled','AbortError'));
+      }});
+    }""")
+    page.on('dialog', lambda dialog: dialog.accept())
+    page.locator('#view-portal .portal__settings').click()
+    page.locator('#reset-btn').click()
+    page.wait_for_function('window.auditShareCancelled === true')
+    assert page.evaluate('ChecklistApp.getState().ledger.length') == 1
+
+    # The successful path keeps a verified local recovery copy.
+    page.evaluate("""Object.defineProperty(navigator, 'share', {value: () => Promise.resolve()})""")
+    page.locator('#reset-btn').click()
+    page.wait_for_function('ChecklistApp.getState().ledger.length === 0')
+    assert page.evaluate("""JSON.parse(localStorage.getItem('birth-bag-checklist:before-reset')).ledger[0].amount""") == 1000
+
+
+def offline(browser):
+    context = browser.new_context(viewport={'width': 390, 'height': 844})
+    page = context.new_page()
+    context.route('**/*', lambda route: route.continue_() if route.request.url.startswith(URL) else route.abort())
+    page.goto(URL + 'robots.txt')
+    page.evaluate("caches.open('other-local-app')")
+    page.goto(URL)
+    page.wait_for_function("navigator.serviceWorker.controller !== null")
+    assert page.evaluate("caches.has('other-local-app')")
+    context.set_offline(True)
+    page.goto(URL)
+    page.locator('#view-portal').wait_for()
+    context.close()
+
+
+class ServerHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+if __name__ == '__main__':
+    REPORT.mkdir(exist_ok=True)
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(ServerHandler, directory=ROOT))
+    Thread(target=server.serve_forever, daemon=True).start()
+    URL = f'http://127.0.0.1:{server.server_port}/'
+    with sync_playwright() as playwright:
+        import os
+        options = {'executable_path': os.environ['LUCKYBBU_CHROME_PATH']} if os.environ.get('LUCKYBBU_CHROME_PATH') else {}
+        browser = playwright.chromium.launch(args=['--no-sandbox'], **options)
+        context = browser.new_context(viewport={'width': 390, 'height': 844}, timezone_id='Asia/Seoul', service_workers='block')
+        context.route('**/*', lambda route: route.continue_() if route.request.url.startswith(URL) else route.abort())
+        context.tracing.start(screenshots=True, snapshots=True, sources=False)
+        page = context.new_page()
+        page.clock.install(time='2026-12-20T07:00:00Z')
+        page.add_init_script("document.addEventListener('DOMContentLoaded', () => { const css = document.createElement('style'); css.textContent = '#toast{display:none!important}'; document.head.appendChild(css); })")
+        try:
+            checks(page)
+            offline(browser)
+        except Exception:
+            page.screenshot(path=REPORT / 'failure.png')
+            context.tracing.stop(path=REPORT / 'failure.zip')
+            raise
+        else:
+            context.tracing.stop()
+            print('PASS: core UI, backup cancellation and recovery, two-device balances, offline shell and scoped caches')

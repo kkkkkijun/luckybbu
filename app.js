@@ -2910,7 +2910,7 @@ datesSorted().forEach(function (d) {
   function isoOfDate(d) { var p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
 
   // 통장별 금액 입력 창: 창이 열린 동안 통장 목록을 초안(goalDraft)으로 들고 있다가 저장할 때 반영한다
-  var goalDraft = null, goalOpen = false;
+  var goalDraft = null, goalBaseline = null, goalOpen = false;
   function accRowHtml(a, i) {
     var id = escapeHtml(a.id), isDefault = ACC_DEFAULTS.some(function (d) { return d.id === a.id; });
     var info = accInfo(a);
@@ -3063,6 +3063,7 @@ datesSorted().forEach(function (d) {
     document.body.classList.add('has-modal');
     try { window.history.pushState({ view: 'portal', sheet: true }, ''); } catch (e) { /* ignore */ }
     updateGoalPreview();
+    goalBaseline = { title: state.goal.title, target: state.goal.target, due: state.goal.due, accounts: JSON.parse(JSON.stringify(goalDraft)) };
     var f;
     if (focus === 'detail') { switchGoalTab(true); f = $('#goal-detail-tab'); }
     else if (focus === 'title') f = $('#goal-title-input');
@@ -3073,7 +3074,7 @@ datesSorted().forEach(function (d) {
   function closeGoal(fromHistory) {
     var m = $('#goal-modal');
     if (!m || m.hidden) { goalOpen = false; return; }
-    m.hidden = true; goalOpen = false; goalDraft = null;
+    m.hidden = true; goalOpen = false; goalDraft = null; goalBaseline = null;
     document.body.classList.remove('has-modal');
     if (!fromHistory) dropSheetHistory();
     var back = document.querySelector($('#goal-detail') && !$('#goal-detail').hidden ? '#portal-goal .savings-open' : '#portal-goal .goal__add'); if (back) back.focus({ preventScroll: true });
@@ -3153,6 +3154,26 @@ datesSorted().forEach(function (d) {
     goalDraft = goalDraft.filter(function (a) { return a.id !== id || ACC_DEFAULTS.some(function (d) { return d.id === id; }); });
     rerenderAccRows();
   }
+  function mergeGoalAccounts(base, draft, latest) {
+    var baseById = new Map(base.map(function (a) { return [a.id, a]; }));
+    var draftById = new Map(draft.map(function (a) { return [a.id, a]; }));
+    var latestById = new Map(latest.map(function (a) { return [a.id, a]; }));
+    var keptDraftOrder = draft.filter(function (a) { return baseById.has(a.id); }).map(function (a) { return a.id; }).join(',');
+    var keptBaseOrder = base.filter(function (a) { return draftById.has(a.id); }).map(function (a) { return a.id; }).join(',');
+    var reordered = keptDraftOrder !== keptBaseOrder;
+    var order = reordered ? draft.map(function (a) { return a.id; }) : latest.map(function (a) { return a.id; });
+    (reordered ? latest : draft).forEach(function (a) { if (order.indexOf(a.id) === -1) order.push(a.id); });
+    return order.map(function (id) {
+      var original = baseById.get(id), edited = draftById.get(id), remote = latestById.get(id);
+      if (!original) return edited || remote;
+      if (!edited || !remote) return null;
+      var merged = Object.assign({}, remote);
+      Object.keys(edited).forEach(function (key) {
+        if (edited[key] !== original[key]) merged[key] = edited[key];
+      });
+      return merged;
+    }).filter(Boolean);
+  }
   function saveGoal() {
     if ($('#goal-form').classList.contains('is-ordering')) showAccountOrder(false);
     var bad = readGoalDraft();
@@ -3165,35 +3186,21 @@ datesSorted().forEach(function (d) {
     var due = $('#goal-due').value;
     if (!isIsoDate(due)) due = '';
     var title = $('#goal-title-input').value.trim().slice(0, GOAL_TITLE_MAX) || GOAL_TITLE;
+    var draft = goalDraft, baseline = goalBaseline;
+    if (pendingRemote) applyRemote(pendingRemote, true);
     var g = state.goal, before = g.current, firstTime = !g.target;
-    g.title = title; g.target = tgt.value; g.due = due; g.updated = Date.now();
-    g.accounts = goalDraft.map(function (a) { return { id: a.id, name: a.name || '통장', color: accountHex(a.color), amount: a.amount, saving: a.saving, monthly: a.monthly, start: a.start, end: a.end }; });
-    g.current = Math.min(draftTotal(), PRICE_MAX);
+    if (title !== baseline.title) g.title = title;
+    if (tgt.value !== baseline.target) g.target = tgt.value;
+    if (due !== baseline.due) g.due = due;
+    g.updated = Date.now();
+    g.accounts = mergeGoalAccounts(baseline.accounts, draft, g.accounts);
+    g.current = Math.min(g.accounts.reduce(function (total, account) { return total + account.amount; }, 0), PRICE_MAX);
     g.balances[currentMonth()] = g.current;
     closeGoal();
     commit();
     var diff = g.current - before;
     act('goal', '‘' + title + '’ ' + (diff ? (diff > 0 ? '+' : '−') + formatWon(Math.abs(diff)) + ' → ' : '') + formatWon(g.current) + ' / ' + formatWon(g.target));
     showToast(firstTime ? '목표를 정했어요. 지금 ' + goalPct(g) + '%' : diff > 0 ? '+' + formatWon(diff) + ' 모았어요. 지금 ' + goalPct(g) + '%' : '저장했어요. 지금 ' + goalPct(g) + '%');
-  }
-
-  // 처음 한 번: 비어 있는 날짜에 우리 가족 날짜를 채운다(이미 적힌 값은 건드리지 않음)
-  // 만나는 날(D-day)은 11/9, 임신 주수는 40주 0일 = 11/20 기준(10/10 = 34주 1일)
-  var FAMILY_DUE = '2026-11-09', FAMILY_WEEK_BASE = '2026-11-20', FAMILY_ANNIVERSARY = '2026-05-23';
-  function seedFamilyDatesOnce() {
-    if (ui.portalSeeded) return;
-    ui.portalSeeded = true;
-    saveUiPrefs();
-    var changed = false;
-    if (!state.anniversary) { state.anniversary = FAMILY_ANNIVERSARY; changed = true; }
-    if (!state.dueDate) { state.dueDate = FAMILY_DUE; changed = true; }
-    if (changed) commit();
-  }
-  function seedWeekBaseOnce() {
-    if (ui.weekSeeded) return;
-    ui.weekSeeded = true;
-    saveUiPrefs();
-    if (!state.weekBase) { state.weekBase = FAMILY_WEEK_BASE; commit(); }
   }
 
   /* ---------- 캘린더 (가족 공유 일정) ---------- */
@@ -3552,12 +3559,15 @@ datesSorted().forEach(function (d) {
       '<span class="ledger-row__amt' + (e.type === 'in' ? ' is-in' : isMove(e) ? ' is-move' : '') + '">' + signedWon(e) + '</span></button></li>';
   }
   function ledgerListHtml(list) {
-    var html = '', day = '';
+    var html = '', day = '', dailyTotals = Object.create(null);
+    list.forEach(function (entry) {
+      if (entry.type === 'out' && !isMove(entry)) dailyTotals[entry.date] = (dailyTotals[entry.date] || 0) + entry.amount;
+    });
     list.forEach(function (e) {
       if (e.date !== day) {
         if (day) html += '</ul>';
         day = e.date;
-        var dayOut = 0; list.forEach(function (x) { if (x.date === day && x.type === 'out' && !isMove(x)) dayOut += x.amount; });
+        var dayOut = dailyTotals[day] || 0;
         html += '<p class="ledger-day">' + escapeHtml(shortDate(day)) + (dayOut ? '<span>−' + formatNumber(dayOut) + '원</span>' : '') + '</p><ul class="ledger-list">';
       }
       html += ledgerRowHtml(e);
@@ -3570,7 +3580,7 @@ datesSorted().forEach(function (d) {
     var out = {}, inn = {};
     list.forEach(function (e) { if (e.type === 'in') inn[e.date] = (inn[e.date] || 0) + e.amount; else if (!isMove(e)) out[e.date] = (out[e.date] || 0) + e.amount; });
     var sel = ledgerDay(m);
-    var html = '<div class="lg-cal" role="grid" aria-label="' + monthLabel(m) + ' 달력">' + WEEKDAYS.map(function (w, i) { return '<span class="lg-cal__h' + (i === 0 ? ' is-sun' : i === 6 ? ' is-sat' : '') + '">' + w + '</span>'; }).join('');
+    var html = '<div class="lg-cal" role="group" aria-label="' + monthLabel(m) + ' 달력">' + WEEKDAYS.map(function (w, i) { return '<span class="lg-cal__h' + (i === 0 ? ' is-sun' : i === 6 ? ' is-sat' : '') + '">' + w + '</span>'; }).join('');
     for (var b = 0; b < start; b++) html += '<span class="lg-cal__blank"></span>';
     for (var d = 1; d <= days; d++) {
       var iso = m + '-' + (d < 10 ? '0' : '') + d, dow = (start + d - 1) % 7;
@@ -3720,10 +3730,6 @@ datesSorted().forEach(function (d) {
 
   /* ---------- 가계부 메모 (받은 돈 대비 쓴 돈 정산 카드) ---------- */
   var LM_TITLE_MAX = 30, LM_TEXT_MAX = 40, LM_ITEM_MAX = 200, LM_MAX = 50;
-  var LM_SEED = [
-    ['lm-seed-1', '어머님·아버님 지원금', 4500000, [[750000, '이케아 가구 구매'], [1500000, '산후마사지..!'], [386500, '침대, 기갈대, 턱받이 5장'], [128900, '이케아 옷장, 맘마존 선반'], [58050, '다이소'], [306000, '꼬마방'], [19620, '바디수트 2벌, 탑텐'], [137000, '가습기'], [21400, '말랑하니 탕온계, 브러쉬'], [17000, '밤부베베 거즈손수건'], [365000, '유팡 젖병소독기'], [22989, '베베숲 물티슈 20개'], [99800, '매트'], [18020, '병원샴푸, 안심팬티 2매'], [42500, '더블하트 젖병+젖꼭지 2개'], [16950, '가슴찜질팩 2개, 수유패드 60매'], [40760, '유산균+비타민D'], [9900, '기갈대 수납함'], [35000, '제왕흉터관리템'], [11000, '디판테놀, 방수테이프'], [23590, '햇빛가리개, 후방거울, 깔개매트'], [130000, '축복이 맞이 세차비용'], [80000, '병원주차비'], [12700, '수유패드, 입오버'], [17020, '신생아차스티커, 모유저장팩'], [56702, '란시노 젖병 2'], [25000, '유축기 1개월 대여'], [56000, '수유쿠션'], [68131, '열탕냄비, 분유, 세제, 건티슈, 집게'], [53689, '란시노 젖병 2'], [26700, '공갈젖꼭지 2']]],
-    ['lm-seed-2', '오빠 친구들 선물!!', 0, [[698000, '다이치 카시트'], [259000, '신생아 공청']]]
-  ];
   function lmStr(v, max) { return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : ''; }
   function lmAmt(v) { return typeof v === 'number' && isFinite(v) && v >= 0 && v <= PRICE_MAX ? Math.round(v) : null; }
   function normalizeLedgerMemos(raw) {
@@ -3742,15 +3748,6 @@ datesSorted().forEach(function (d) {
       out.push({ id: m.id, title: title, budget: lmAmt(m.budget) || 0, items: items, by: lmStr(m.by, 12), at: lmAmt(m.at) || 0 });
     });
     return out;
-  }
-  // 처음 한 번 적어 둔 메모를 채운다(기기마다 같은 id라 동시에 채워도 겹치지 않음)
-  function seedLedgerMemosOnce() {
-    if (state.ledgerMemoSeeded) return;
-    state.ledgerMemoSeeded = true;
-    if (!state.ledgerMemos.length) {
-      state.ledgerMemos = LM_SEED.map(function (s) { return { id: s[0], title: s[1], budget: s[2], items: s[3].map(function (x) { return { a: x[0], t: x[1] }; }), by: '', at: Date.now() }; });
-    }
-    commit();
   }
   function lmFind(id) { for (var i = 0; i < state.ledgerMemos.length; i++) if (state.ledgerMemos[i].id === id) return state.ledgerMemos[i]; return null; }
   function lmSum(m) { var s = 0; m.items.forEach(function (x) { s += x.a; }); return s; }
@@ -8689,22 +8686,37 @@ datesSorted().forEach(function (d) {
     commit();
   }
 
-  function resetToDefault() {
+  var RESET_RECOVERY_KEY = STORAGE_KEY + ':before-reset';
+  var resetInProgress = false;
+  async function resetToDefault() {
+    if (resetInProgress) return;
     var shared = !!(window.ChecklistSync && window.ChecklistSync.getState().roomId);
-    var msg = '현재 기록(준비물·진료 메모·택일·이름 등)을 모두 지우고 기본 목록으로 초기화합니다.';
+    var msg = '가계부·육아 기록을 포함한 모든 기록을 초기화합니다.';
     if (shared) msg += '\n가족 공유 중이라 연결된 다른 기기에도 초기화가 반영됩니다.';
-    msg += '\n계속하기 전에 JSON 백업 파일이 자동으로 저장됩니다. 초기화할까요?';
+    msg += '\n먼저 JSON을 내보냅니다. 내보내기를 취소하면 초기화도 취소됩니다.';
     if (!window.confirm(msg)) return;
-    try { exportJson(); } catch (e) { /* backup best-effort */ }
-    state = createDefaultState();
-    ui.activeCategory = null; ui.search = ''; ui.view = 'checklist';
-    ui.editMode = false; ui.itemEdit = null; ui.qtyEdit = null;
-    var sb = $('#item-search'); if (sb) sb.value = '';
-    var sc = $('#search-clear'); if (sc) sc.hidden = true;
-    saveUiPrefs();
-    commit();
-    act('reset', '기본 목록으로 초기화함');
-    showToast('기본 목록으로 초기화했습니다. 백업 파일이 저장되었습니다.');
+    resetInProgress = true;
+    try {
+      var payload = backupPayload(true), snapshot = JSON.stringify(state);
+      if (!await exportJson(payload)) return;
+      if (JSON.stringify(state) !== snapshot) { showToast('백업 중에 기록이 바뀌었어요. 다시 시도해 주세요.'); return; }
+      window.localStorage.setItem(RESET_RECOVERY_KEY, payload);
+      if (window.localStorage.getItem(RESET_RECOVERY_KEY) !== payload) throw new Error('Recovery snapshot was not saved');
+      if (!window.confirm('초기화 직전 기록을 이 기기에 저장했습니다. 지금 초기화할까요?')) return;
+      var previous = state;
+      state = createDefaultState();
+      if (!saveState()) { state = previous; return; }
+      ui.activeCategory = null; ui.search = ''; ui.view = 'checklist';
+      ui.editMode = false; ui.itemEdit = null; ui.qtyEdit = null;
+      var sb = $('#item-search'); if (sb) sb.value = '';
+      var sc = $('#search-clear'); if (sc) sc.hidden = true;
+      saveUiPrefs();
+      render();
+      act('reset', '기본 목록으로 초기화함');
+      showToast('초기화했습니다. 설정에서 초기화 직전 백업을 받을 수 있어요.');
+    } catch (error) {
+      showToast('백업을 저장하지 못해 초기화를 중단했어요.');
+    } finally { resetInProgress = false; }
   }
 
   function moveItem(id, categoryId) {
@@ -8895,8 +8907,8 @@ datesSorted().forEach(function (d) {
   function isStandalone() {
     return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
   }
-  function exportJson() {
-    var payload = backupPayload(true);
+  function exportJson(payload) {
+    if (typeof payload !== 'string') payload = backupPayload(true);
     var name = '출산가방-체크리스트-' + todayStamp() + '.json';
     var download = function () {
       var blob = new Blob([payload], { type: 'application/json' });
@@ -8908,22 +8920,22 @@ datesSorted().forEach(function (d) {
       a.click();
       document.body.removeChild(a);
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-      showToast('JSON 파일을 내보냈습니다.');
+      showToast('JSON 다운로드를 요청했어요.');
+      return true;
     };
     // 홈 화면 웹앱(특히 아이폰)은 파일 다운로드가 막히는 경우가 있어 공유 시트('파일에 저장')를 먼저 시도한다.
     if (isStandalone() && navigator.share && navigator.canShare && typeof File === 'function') {
       try {
         var file = new File([payload], name, { type: 'application/json' });
         if (navigator.canShare({ files: [file] })) {
-          navigator.share({ files: [file], title: name }).then(function () { showToast('백업 파일을 내보냈습니다.'); }, function (e) {
-            if (e && e.name === 'AbortError') return; // 사용자가 취소
-            download();
+          return navigator.share({ files: [file], title: name }).then(function () { showToast('백업 공유를 마쳤어요.'); return true; }, function (e) {
+            if (e && e.name === 'AbortError') { showToast('백업을 취소했어요.'); return false; }
+            return download();
           });
-          return;
         }
       } catch (e) { /* fall back to download */ }
     }
-    download();
+    return download();
   }
 
   function importJsonFile(file) {
@@ -8953,14 +8965,14 @@ datesSorted().forEach(function (d) {
     if (migrationsQueued || (ui.templateCleared && ui.tagsMigrated && ui.subsMigrated && ui.portalSeeded && ui.weekSeeded && ui.hospSeeded && state.hospDoneAt && ui.supportsSeeded && ui.birthSeeded && ui.careSeeded && state.menuSeeded && state.ledgerMemoSeeded)) return;
     migrationsQueued = true;
     // 방 참여 직후에는 구독(attach)이 applyRemote 뒤에 붙으므로 한 틱 뒤에 실행한다.
-    setTimeout(function () { migrationsQueued = false; if (isTyping()) return; clearTemplateItemsOnce(); migrateTagsOnce(); migrateSubsOnce(); seedFamilyDatesOnce(); seedWeekBaseOnce(); seedHospitalBagOnce(); markHospPackedOnce(); seedSupportsOnce(); seedBirthTasksOnce(); seedCareOnce(); seedMenusOnce(); seedLedgerMemosOnce(); }, 0);
+    setTimeout(function () { migrationsQueued = false; if (isTyping()) return; clearTemplateItemsOnce(); migrateTagsOnce(); migrateSubsOnce(); seedHospitalBagOnce(); markHospPackedOnce(); seedSupportsOnce(); seedBirthTasksOnce(); seedCareOnce(); seedMenusOnce(); }, 0);
   }
-  function applyRemote(remoteState) {
+  function applyRemote(remoteState, afterDraftCaptured) {
     var result = normalizeState(remoteState);
     if (!result.ok) return false;
     // 서버와 내용이 같아도(이미 동기화된 기기) 한 번짜리 자동 정리는 실행되어야 한다
-    if (JSON.stringify(result.data) === JSON.stringify(state)) { scheduleOneTimeMigrations(); scheduleLedgerAuto(); return false; }
-    if (isTyping()) { pendingRemote = remoteState; return false; } // apply after the field is left
+    if (JSON.stringify(result.data) === JSON.stringify(state)) { pendingRemote = null; scheduleOneTimeMigrations(); scheduleLedgerAuto(); return false; }
+    if (!afterDraftCaptured && isTyping()) { pendingRemote = remoteState; return false; } // apply after the field is left
     pendingRemote = null;
     applyingRemote = true;
     try {
@@ -10140,6 +10152,13 @@ datesSorted().forEach(function (d) {
     if (clearCatBtn) clearCatBtn.addEventListener('click', function () { var cid = activeCategoryId(); if (cid) clearCategoryItems(cid); });
     var resetBtn = $('#reset-btn');
     if (resetBtn) resetBtn.addEventListener('click', function () { closeMenu(); resetToDefault(); });
+    $('#previous-reset-backup').addEventListener('click', function () {
+      try {
+        var saved = window.localStorage.getItem(RESET_RECOVERY_KEY);
+        if (saved) exportJson(saved);
+        else showToast('이 기기에 초기화 직전 백업이 없어요.');
+      } catch (e) { showToast('백업을 읽지 못했어요.'); }
+    });
     $('#copy-text-btn').addEventListener('click', function () { closeMenu(); copyBackupText(); });
     $('#paste-text-btn').addEventListener('click', function () {
       closeMenu();
@@ -10632,7 +10651,7 @@ datesSorted().forEach(function (d) {
     }
     var storedRoom = null;
     try { storedRoom = window.localStorage.getItem('birth-bag-checklist:room'); } catch (e) { /* ignore */ }
-    if (!storedRoom && !/[?&]room=/.test(window.location.search)) { clearTemplateItemsOnce(); migrateTagsOnce(); migrateSubsOnce(); if (!loaded.fresh) { seedFamilyDatesOnce(); seedWeekBaseOnce(); seedHospitalBagOnce(); markHospPackedOnce(); } seedSupportsOnce(); seedBirthTasksOnce(); seedCareOnce(); seedMenusOnce(); seedLedgerMemosOnce(); }
+    if (!storedRoom && !/[?&]room=/.test(window.location.search)) { clearTemplateItemsOnce(); migrateTagsOnce(); migrateSubsOnce(); if (!loaded.fresh) { seedHospitalBagOnce(); markHospPackedOnce(); } seedSupportsOnce(); seedBirthTasksOnce(); seedCareOnce(); seedMenusOnce(); }
     try { window.history.replaceState({ view: ui.view }, ''); } catch (e) { /* ignore */ }
     window.addEventListener('popstate', function (e) {
       if (sheetPopSilently) { sheetPopSilently = false; return; }

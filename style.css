@@ -3,7 +3,7 @@
   --bg: #FFFBF8;
   --card: #ffffff;
   --text: #2B2A33;
-  --muted: #706E78;
+  --muted: #625e6b;
   --border: #F1ECE8;
   --peach: #FFD3C7;
   --peach-strong: #B9472F;
@@ -416,9 +416,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .support__steps { display: flex; gap: 4px; margin-top: 10px; }
 .support__step { flex: 1 1 0; min-height: 36px; padding: 0 4px; border: 0; border-radius: 8px; background: #f3eee9; color: #9a94a8; font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .support__step.is-past { background: #e6f2e9; color: var(--success); }
-.support__step.is-on { background: var(--peach-strong); color: #fff; }
+.support__step.is-on { background: var(--peach-ink); color: #fff; }
 .support__step--na { flex: 0 0 auto; padding: 0 8px; }
-.support__step--na.is-on { background: #8b8378; }
+.support__step--na.is-on { background: #6c645b; }
 .support__step:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .support__more { margin-left: auto; font-size: 0.74rem; color: var(--peach-strong); font-weight: 600; white-space: nowrap; }
 .support__head:hover .support__title { color: var(--peach-strong); }
@@ -1820,8 +1820,8 @@ a.care-link { display: inline-flex; align-items: center; text-decoration: none; 
 .lg-cal__c b { font-size: 0.82rem; }
 .lg-cal__c small { font-size: 0.6rem; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; line-height: 1.2; max-width: 100%; overflow: hidden; }
 .lg-cal__c small.is-out { color: #C0392B; } .lg-cal__c small.is-in { color: #2A5FAF; }
-.lg-cal__c.is-red b { color: #D9443A; } .lg-cal__c.is-sat b { color: #2A5FAF; }
-.lg-cal__c.is-future b { opacity: 0.45; }
+.lg-cal__c.is-red b { color: #ae2e26; } .lg-cal__c.is-sat b { color: #2A5FAF; }
+.lg-cal__c.is-future b { font-weight: 500; }
 .lg-cal__c.is-today { background: var(--peach-soft); box-shadow: inset 0 0 0 2px #FFB9A5; }
 .lg-cal__c.is-sel { background: var(--mint-soft); box-shadow: inset 0 0 0 2px #9FDDC2; }
 .lg-cal__c:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
@@ -2690,3 +2690,8 @@ body[data-space="yun"] { padding-bottom: calc(24px + env(safe-area-inset-bottom,
 .support-benefit-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: .85rem; }
 .support-benefit-row small { display: block; color: var(--muted); }
 .support-benefit-row label { flex: none; cursor: pointer; }
+
+/* Ensure secondary text stays legible on tinted backgrounds. */
+.sp-filter__btn b, .yun-board__cnt, .yun-it__nm small { color: var(--muted); }
+.sp-stage, .vx-table thead .is-cur { color: var(--peach-ink); }
+.support__step:not(.is-on):not(.is-past) { color: var(--muted); }
