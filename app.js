@@ -7441,6 +7441,14 @@ datesSorted().forEach(function (d) {
     diapers.sort(function (a, b) { return a.t - b.t; });
     return { days: days, feeds: feeds, notes: notes, diapers: diapers };
   }
+  function faFeedGaps(feeds) {
+    var gaps = [];
+    for (var i = 1; i < feeds.length; i++) {
+      var at = feeds[i].t, gap = at - feeds[i - 1].t;
+      if (gap > 0 && gap <= FA_GUIDE.gapMaxH * 3600000) gaps.push({ ms: gap, at: at });
+    }
+    return gaps;
+  }
   function faDayOf(ix, iso) { return ix.days[iso] || faEmptyDay(iso); }
   // 끝난 날들(오늘 제외) 중 조건에 맞는 날의 평균
   function faAvg(list, pick, ok) {
@@ -7534,12 +7542,9 @@ datesSorted().forEach(function (d) {
     // ---- B. 수유 패턴 ----
     var range = ui.faRange === 14 || ui.faRange === 30 ? ui.faRange : 7;
     A.range = range;
-    var gaps = [], from = dateOf(isoOf(addDays(dateOf(today), -(range - 1)))).getTime();
-    for (var gi = 1; gi < ix.feeds.length; gi++) {
-      var a = ix.feeds[gi - 1].t, b = ix.feeds[gi].t;
-      if (b < from) continue;
-      var gap = b - a; if (gap > 0 && gap <= FA_GUIDE.gapMaxH * 3600000) gaps.push({ ms: gap, at: b });
-    }
+    var from = dateOf(isoOf(addDays(dateOf(today), -(range - 1)))).getTime();
+    var allGaps = faFeedGaps(ix.feeds);
+    var gaps = allGaps.filter(function (g) { return g.at >= from; });
     A.gaps = gaps;
     var avgGap = function (list) { return list.length ? list.reduce(function (s, g) { return s + g.ms; }, 0) / list.length : null; };
     A.gapAvg = avgGap(gaps);
@@ -7549,7 +7554,6 @@ datesSorted().forEach(function (d) {
     A.lastFeedT = lastFeedT;
     A.lastDiaperT = ix.diapers.length ? ix.diapers[ix.diapers.length - 1].t : null;
     var g3from = dateOf(isoOf(addDays(dateOf(today), -3))).getTime(), g10from = dateOf(isoOf(addDays(dateOf(today), -10))).getTime(), todayStart = dateOf(today).getTime();
-    var allGaps = []; for (var gj = 1; gj < ix.feeds.length; gj++) { var gg = ix.feeds[gj].t - ix.feeds[gj - 1].t; if (gg > 0 && gg <= FA_GUIDE.gapMaxH * 3600000) allGaps.push({ ms: gg, at: ix.feeds[gj].t }); }
     A.gapRecent = avgGap(allGaps.filter(function (g) { return g.at >= g3from && g.at < todayStart; }));
     A.gapBase = avgGap(allGaps.filter(function (g) { return g.at >= g10from && g.at < g3from; }));
     var hours = []; for (var h = 0; h < 24; h++) hours.push(0);
@@ -7844,7 +7848,8 @@ datesSorted().forEach(function (d) {
   }
   function faPortalTimeHtml(label, timestamp) {
     var date = timestamp === null ? null : new Date(timestamp);
-    return '<span><small>' + label + '</small><b>' + (date ? timeStampOf(date) : '—') + '</b>' +
+    return '<span><small>' + label + '</small><span class="fa-pcard__time"><b>' + (date ? timeStampOf(date) : '—') + '</b>' +
+      (date ? '<em data-portal-elapsed="' + timestamp + '">' + agoText(timestamp) + '</em>' : '') + '</span>' +
       (date && dayKey(timestamp) !== todayStamp() ? '<em>' + md(date) + '</em>' : '') + '</span>';
   }
   function faPortalCardHtml() {
@@ -7853,9 +7858,8 @@ datesSorted().forEach(function (d) {
     if (!b) return '';
     var A = b.A;
     return '<button type="button" class="fa-pcard" data-action="open-feeding" aria-label="수유 분석 열기" aria-describedby="portal-feeding-summary">' +
-      '<span class="fa-pcard__head"><b>🍼 오늘의 수유</b>' + faChip(A.level) + '</span>' +
+      '<span class="fa-pcard__head"><b>🍼 이도의 현황</b>' + faChip(A.level) + '</span>' +
       '<span class="fa-pcard__grid" id="portal-feeding-summary">' +
-      '<span><small>참고량</small><b>' + (A.ref ? (A.ref.lo === A.ref.hi ? formatNumber(A.ref.lo) : formatNumber(A.ref.lo) + '~' + formatNumber(A.ref.hi)) : '—') + '</b>' + (A.ref ? '<em>ml' + (b.pct !== null ? ' · ' + b.pct + '%' : '') + '</em>' : '') + '</span>' +
       '<span><small>현 수유량</small><b>' + (A.td.formulaN ? faMl(A.td.ml) : '—') + '</b></span>' +
       faPortalTimeHtml('마지막 수유시간', A.lastFeedT) +
       faPortalTimeHtml('마지막 대소변 시간', A.lastDiaperT) +
@@ -7987,7 +7991,7 @@ datesSorted().forEach(function (d) {
 
   /* ---------- 육아 일지: 패턴 그래프 (일간 · 주간 · 월간) ---------- */
   var BL_DAY_MS = 86400000;
-  var BL_METRICS = [['feed', '수유'], ['ml', '분유량'], ['sleep', '수면'], ['diaper', '기저귀']];
+  var BL_METRICS = [['feed', '수유'], ['interval', '수유 간격'], ['ml', '분유량'], ['sleep', '수면'], ['diaper', '기저귀']];
   // 하루치 통계와 그 날 위에 그릴 표시(점·막대)
   function blDayData(iso, sp) {
     var start = dateOf(iso).getTime(), end = start + BL_DAY_MS, now = Date.now();
@@ -8055,6 +8059,20 @@ datesSorted().forEach(function (d) {
         '<button type="button" class="bl-day__nav" data-action="bl-month" data-ym="' + (months[mi - 1] || '') + '" aria-label="다음 달"' + (mi > 0 ? '' : ' disabled') + '>›</button></div>';
     }
     for (var i = n - 1; i >= 0; i--) { var dd = new Date(endD.getFullYear(), endD.getMonth(), endD.getDate() - i); days.push(blDayData(isoOf(dd), sp)); }
+    var intervals = Object.create(null);
+    faFeedGaps(faIndex(Date.now()).feeds).forEach(function (gap) {
+      // 자정을 넘긴 간격은 두 번째 수유가 기록된 날에 포함한다.
+      var date = dayKey(gap.at);
+      var day = intervals[date] || (intervals[date] = { sum: 0, count: 0 });
+      day.sum += gap.ms;
+      day.count++;
+    });
+    var intervalDays = 0, dailyIntervalSum = 0;
+    days.forEach(function (d) {
+      var day = intervals[d.iso];
+      d.avgFeedGap = day ? day.sum / day.count : 0;
+      if (day) { intervalDays++; dailyIntervalSum += d.avgFeedGap; }
+    });
     var seg = '<div class="done-tabs blp-range" role="tablist" aria-label="기간">' + [['day', '일간'], ['week', '주간'], ['month', '월간']].map(function (o) { var on = range === o[0]; return '<button type="button" role="tab" class="done-tab' + (on ? ' is-active' : '') + '" data-action="bl-range" data-range="' + o[0] + '" data-focus-key="bl-range:' + o[0] + '" aria-selected="' + on + '">' + o[1] + '</button>'; }).join('') + '</div>';
     if (!nav) {
       var title = n === 1 ? shortDate(endIso) + (endIso === today ? ' · 오늘' : '') : shortDate(days[0].iso).replace(/ \(.\)$/, '') + ' ~ ' + shortDate(endIso).replace(/ \(.\)$/, '');
@@ -8069,6 +8087,8 @@ datesSorted().forEach(function (d) {
     var feedSub = [['breast', '모유'], ['formula', '분유'], ['solid', '이유식']].filter(function (o) { return tot[o[0]]; }).map(function (o) { return o[1] + ' ' + avg(o[0]); }).join(' · ');
     var stats = '<p class="blp-cap">' + (n === 1 ? '이날 합계' : '하루 평균' + (used ? ' <span class="mut">(기록한 ' + used + '일 기준)</span>' : '')) + '</p><div class="blp-stats">' +
       stat('rose', 'breast', '수유', avg('feed') + '회', feedSub) +
+      stat('rose', 'bottle', '일 평균 수유 간격', intervalDays ? durText(dailyIntervalSum / intervalDays) : '—',
+        intervalDays ? (n === 1 ? '모유·분유 기준' : '간격을 확인한 ' + intervalDays + '일 기준') : '비교할 수유 기록 없음') +
       stat('peach', 'bottle', '분유량', avg('ml') ? Math.round(tot.ml / div) + 'ml' : '-', '') +
       stat('lav', 'moon', '수면', tot.sleepMs ? blHours(tot.sleepMs / div) : '-', '') +
       stat('yel', 'drop', '기저귀', avg('diaper') + '회', tot.diaper ? '소변 ' + avg('pee') + ' · 대변 ' + avg('poop') : '') +
@@ -8086,18 +8106,20 @@ datesSorted().forEach(function (d) {
         days.map(function (d) { var dt = dateOf(d.iso); var lab = n > 7 ? (dt.getDate() === 1 || d === days[0] ? (dt.getMonth() + 1) + '/' + dt.getDate() : String(dt.getDate())) : (dt.getMonth() + 1) + '/' + dt.getDate() + ' ' + WEEKDAYS[dt.getDay()]; return '<div class="blp-lane"><span class="blp-lane__l' + (dt.getDay() === 0 ? ' is-sun' : '') + '">' + lab + '</span><div class="blp-track">' + blMarksHtml(d) + blNowLine(d) + '</div></div>'; }).join('') +
         '<div class="blp-lane"><span class="blp-lane__l"></span>' + axis + '</div></div>' + legend + '</div>';
       var metric = BL_METRICS.some(function (m) { return m[0] === ui.blMetric; }) ? ui.blMetric : 'feed';
-      var valOf = function (d) { return metric === 'ml' ? d.st.ml : metric === 'sleep' ? d.st.sleepMs / 3600000 : metric === 'diaper' ? d.st.diaper : d.st.feed; };
-      var fmt = function (v) { return metric === 'ml' ? Math.round(v) + '' : metric === 'sleep' ? blNum(v) + '' : v + ''; };
-      var unit = metric === 'ml' ? 'ml' : metric === 'sleep' ? '시간' : '회';
+      var valOf = function (d) { return metric === 'interval' ? d.avgFeedGap / 60000 : metric === 'ml' ? d.st.ml : metric === 'sleep' ? d.st.sleepMs / 3600000 : metric === 'diaper' ? d.st.diaper : d.st.feed; };
+      var fmt = function (v) { return metric === 'interval' || metric === 'ml' ? Math.round(v) + '' : metric === 'sleep' ? blNum(v) + '' : v + ''; };
+      var unit = metric === 'interval' ? '분' : metric === 'ml' ? 'ml' : metric === 'sleep' ? '시간' : '회';
       var max = 0; days.forEach(function (d) { max = Math.max(max, valOf(d)); });
       var bars = days.map(function (d) {
         var v = valOf(d), h = max ? Math.max(v ? 4 : 0, v / max * 100) : 0, dt = dateOf(d.iso);
         var lab = n > 7 ? ((days.length - 1 - days.indexOf(d)) % 5 === 0 ? (dt.getMonth() + 1) + '/' + dt.getDate() : '') : WEEKDAYS[dt.getDay()];
-        return '<div class="blp-bar" title="' + (dt.getMonth() + 1) + '/' + dt.getDate() + ' ' + fmt(v) + unit + '"><div class="blp-bar__col">' + (n <= 7 && v ? '<em>' + fmt(v) + '</em>' : '') + '<span class="m-' + metric + '" style="height:' + h.toFixed(1) + '%"></span></div><small>' + lab + '</small></div>';
+        var valueLabel = metric === 'interval' ? (v ? durText(d.avgFeedGap) : '간격 기록 없음') : fmt(v) + unit;
+        return '<div class="blp-bar" title="' + (dt.getMonth() + 1) + '/' + dt.getDate() + ' ' + valueLabel + '"><div class="blp-bar__col">' + (n <= 7 && v ? '<em>' + fmt(v) + '</em>' : '') + '<span class="m-' + metric + '" style="height:' + h.toFixed(1) + '%"></span></div><small>' + lab + '</small></div>';
       }).join('');
       chart += '<div class="card blp-card"><div class="blp-card__head"><p class="blp-cap">날짜별 <span class="mut">(' + unit + ')</span></p><div class="blp-metrics">' +
         BL_METRICS.map(function (m) { return '<button type="button" class="bt-chip' + (metric === m[0] ? ' is-active' : '') + '" data-action="bl-metric" data-metric="' + m[0] + '" aria-pressed="' + (metric === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div></div>' +
-        '<div class="blp-bars' + (n > 7 ? ' blp-bars--month' : '') + '">' + bars + '</div></div>';
+        '<div class="blp-bars' + (n > 7 ? ' blp-bars--month' : '') + '">' + bars + '</div>' +
+        (metric === 'interval' ? '<p class="blp-cap mut">모유·분유 기준 · ' + FA_GUIDE.gapMaxH + '시간을 넘긴 간격 제외</p>' : '') + '</div>';
     }
     var empty = used ? '' : '<div class="card bl-empty mut">' + (n === 1 ? '이날은 기록이 없어요.' : '이 기간에는 기록이 없어요.') + ' ‘기록’ 탭에서 버튼을 누르면 그래프가 채워져요.</div>';
     return seg + nav + (used ? stats + chart : empty);
@@ -10804,7 +10826,15 @@ datesSorted().forEach(function (d) {
 
   function watchDayChange() {
     var day = todayStamp();
-    var check = function () { var t = todayStamp(); if (t !== day) { day = t; render(); } };
+    var check = function () {
+      var t = todayStamp();
+      if (t !== day) { day = t; render(); return; }
+      if (ui.view !== 'portal') return;
+      document.querySelectorAll('[data-portal-elapsed]').forEach(function (node) {
+        var text = agoText(Number(node.dataset.portalElapsed));
+        if (node.textContent !== text) node.textContent = text;
+      });
+    };
     setInterval(check, 60000);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
   }
