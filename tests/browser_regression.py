@@ -28,10 +28,33 @@ def checks(page):
       state.birthDate = '2026-11-01';
       state.ledger = [{id:'fixture',date:'2026-12-20',amount:1000,cat:'식비',type:'out',text:'점검용 식비'}];
       state.babyLog = [{id:'fixture',t:Date.parse('2026-12-20T11:20+09:00'),kind:'pee'}];
+      const feeds = ['2026-12-19T08:00','2026-12-19T22:00','2026-12-20T02:00','2026-12-20T07:00','2026-12-20T10:00'];
+      feeds.forEach((time,i) => state.babyLog.push({id:'feed-'+i,t:Date.parse(time+'+09:00'),kind:i%2?'breast':'formula'}));
       state.goal = {title:'점검용 목돈',target:100000,accounts:[{id:'joint',amount:1000},{id:'p1',amount:2000}]};
       ChecklistApp.applyRemote(state);
     }""")
     assert page.locator('.fa-pcard__grid > span').last.locator('b').inner_text() == '11:20'
+    card = page.locator('.fa-pcard')
+    assert '이도의 현황' in card.inner_text() and '참고량' not in card.inner_text()
+    assert card.locator('[data-portal-elapsed]').all_inner_texts() == ['6시간 전', '4시간 40분 전']
+    page.clock.fast_forward(60000)
+    assert card.locator('[data-portal-elapsed]').all_inner_texts() == ['6시간 1분 전', '4시간 41분 전']
+    feed_time, diaper_time = card.locator('.fa-pcard__time').all()
+    for width in [320, 390, 1440]:
+        page.set_viewport_size({'width': width, 'height': 844})
+        assert feed_time.bounding_box()['y'] == diaper_time.bounding_box()['y']
+    page.set_viewport_size({'width': 390, 'height': 844})
+    page.locator('[data-space=mamibag]').click()
+    page.locator('[data-action=mb-open][data-target=babylog]').click()
+    page.locator('[data-tab=pattern]').click()
+    average = page.locator('.blp-stat').filter(has_text='일 평균 수유 간격')
+    assert '4시간' in average.inner_text()
+    page.locator('[data-range=week]').click()
+    page.locator('[data-metric=interval]').click()
+    assert page.locator('.blp-bar[title="12/20 4시간"]').count() == 1
+    assert page.locator('.blp-bar[title="12/19 간격 기록 없음"]').count() == 1
+    open_portal(page)
+
     page.locator('[data-space=ledger]').click()
     page.locator('[data-action=ledger-tab][data-tab=list]').click()
     page.locator('.ledger-stack button[data-cat=식비]').click()
