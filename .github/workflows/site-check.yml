@@ -20,6 +20,7 @@ jobs:
           python-version: '3.12'
       - run: |
           for file in app.js sync.js sw.js firebase-config.js; do node --check "$file" || exit 1; done
+          python -m json.tool firebase.database.rules.json >/dev/null
           python -B -m unittest discover -s tests
       - run: pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium

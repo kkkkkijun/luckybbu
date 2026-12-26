@@ -1,0 +1,55 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "roomMembers": {
+      ".read": false,
+      ".write": false
+    },
+    "pushWorkers": {
+      ".read": false,
+      ".write": false
+    },
+    "rooms": {
+      "$room": {
+        ".read": "auth != null && root.child('roomMembers').child($room).child(auth.uid).val() === true",
+        ".write": "auth != null && root.child('roomMembers').child($room).child(auth.uid).val() === true",
+        "push": {
+          ".read": "auth != null && root.child('pushWorkers').child($room).child(auth.uid).val() === true",
+          "$device": {
+            ".write": "auth != null && root.child('pushWorkers').child($room).child(auth.uid).val() === true && !newData.exists()"
+          }
+        },
+        "pushLog": {
+          ".read": "auth != null && root.child('pushWorkers').child($room).child(auth.uid).val() === true",
+          ".write": "auth != null && root.child('pushWorkers').child($room).child(auth.uid).val() === true"
+        },
+        "babyLog": {
+          "$record": {
+            ".write": "auth != null && root.child('shortcutDevices').child($room).child(auth.uid).child('enabled').val() === true && !data.exists() && newData.exists()",
+            ".validate": "(auth != null && root.child('roomMembers').child($room).child(auth.uid).val() === true) || (auth != null && newData.hasChildren(['kind', 't', 'who']))",
+            "kind": {
+              ".validate": "(auth != null && root.child('roomMembers').child($room).child(auth.uid).val() === true) || (newData.isString() && newData.val().matches(/^(breast|formula|solid|pee|poop|sleep|wake|bath|feed|diaper)$/))"
+            },
+            "t": {
+              ".validate": "(auth != null && root.child('roomMembers').child($room).child(auth.uid).val() === true) || (newData.isNumber() && newData.val() >= now - 120000 && newData.val() <= now + 60000)"
+            },
+            "who": {
+              ".validate": "(auth != null && root.child('roomMembers').child($room).child(auth.uid).val() === true) || (auth != null && newData.isString() && newData.val().length <= 12 && newData.val() === root.child('shortcutDevices').child($room).child(auth.uid).child('who').val())"
+            },
+            "detail": {
+              ".validate": "(auth != null && root.child('roomMembers').child($room).child(auth.uid).val() === true) || (newData.isString() && newData.val().length <= 100)"
+            },
+            "$other": {
+              ".validate": "auth != null && root.child('roomMembers').child($room).child(auth.uid).val() === true"
+            }
+          }
+        }
+      }
+    },
+    "shortcutDevices": {
+      ".read": false,
+      ".write": false
+    }
+  }
+}
