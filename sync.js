@@ -16,6 +16,9 @@
   var useMock = params.get('sync') === 'mock' && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
   var config = window.FIREBASE_CONFIG;
   var configured = useMock || !!(config && config.apiKey && config.databaseURL);
+  var authRequired = !useMock && window.FAMILY_AUTH_REQUIRED === true;
+  var signedIn = false;
+  var requestedRoom = '';
 
   var sync = {
     roomId: null,
@@ -94,7 +97,7 @@
   function pendingFor(roomId) { return pending && pending.roomId === roomId && Object.keys(pending.updates).length ? pending.updates : null; }
 
   function publicState() {
-    return { configured: configured, roomId: sync.roomId, status: sync.status, detail: sync.detail, link: link(), lastSyncedAt: sync.lastSyncedAt, mock: useMock };
+    return { configured: configured, authRequired: authRequired, signedIn: signedIn, roomId: sync.roomId, status: sync.status, detail: sync.detail, link: link(), lastSyncedAt: sync.lastSyncedAt, mock: useMock };
   }
 
   function link() {
@@ -454,10 +457,19 @@
     var loading;
     function ready() {
       if (loading) return loading;
-      loading = Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-database.js')]).then(function (mods) {
-        var appMod = mods[0], dbMod = mods[1];
+      var modules = [import(base + 'firebase-app.js'), import(base + 'firebase-database.js')];
+      if (authRequired) modules.push(import(base + 'firebase-auth.js'));
+      loading = Promise.all(modules).then(function (mods) {
+        var appMod = mods[0], dbMod = mods[1], authMod = mods[2];
         var fbApp = appMod.initializeApp(config), db = dbMod.getDatabase(fbApp);
-        return { db: db, m: dbMod };
+        var bundle = { db: db, m: dbMod };
+        if (!authMod) return bundle;
+        bundle.auth = authMod.getAuth(fbApp);
+        bundle.authModule = authMod;
+        return bundle.auth.authStateReady().then(function () {
+          signedIn = !!bundle.auth.currentUser;
+          return bundle;
+        });
       }).catch(function (err) {
         var error = new Error('가족 공유 서버에 연결하지 못했어요. 네트워크를 확인해 주세요.');
         error.code = 'SDK_LOAD'; error.cause = err;
@@ -468,6 +480,25 @@
     }
     function roomRef(fb, roomId) { return fb.m.ref(fb.db, 'rooms/' + roomId); }
     return {
+      signIn: function (email, password) {
+        return ready().then(function (fb) {
+          return fb.authModule.signInWithEmailAndPassword(fb.auth, email, password);
+        });
+      },
+      signOut: function () {
+        return ready().then(function (fb) { return fb.authModule.signOut(fb.auth); });
+      },
+      sendPasswordReset: function (email) {
+        return ready().then(function (fb) { return fb.authModule.sendPasswordResetEmail(fb.auth, email); });
+      },
+      requireAuth: function () {
+        return ready().then(function (fb) {
+          if (fb.auth.currentUser) return;
+          var error = new Error('가족 공유에 로그인해 주세요.');
+          error.code = 'AUTH_REQUIRED';
+          throw error;
+        });
+      },
       get: function (roomId) {
         return ready().then(function (fb) { return fb.m.get(roomRef(fb, roomId)); }).then(function (snap) { return snap.exists() ? snap.val() : null; });
       },
@@ -575,6 +606,7 @@
   }
 
   function createRoom() {
+    if (authRequired) return Promise.reject(new Error('관리자가 승인한 가족 방 코드를 입력해 주세요.'));
     if (!configured) return Promise.reject(new Error('unconfigured'));
     var id = randomId(24);
     setStatus('connecting');
@@ -596,8 +628,11 @@
     setStatus('connecting');
     // 지난번에 서버에 못 올린 변경(오프라인 중 종료 등)이 있으면 먼저 올린 뒤 받는다 → 서버 내용이 로컬 변경을 덮어쓰지 않는다.
     var queued = pendingFor(roomId);
-    var pre = queued ? sync.adapter.update(roomId, queued).then(function () { clearPending(roomId, queued); }) : Promise.resolve();
-    return pre.then(function () { return sync.adapter.get(roomId); }).then(function (doc) {
+    if (authRequired) requestedRoom = roomId;
+    var pre = authRequired ? sync.adapter.requireAuth() : Promise.resolve();
+    return pre.then(function () {
+      if (queued) return sync.adapter.update(roomId, queued).then(function () { clearPending(roomId, queued); });
+    }).then(function () { return sync.adapter.get(roomId); }).then(function (doc) {
       if (isEmptyDoc(doc)) {
         if (opts.silent && !app.isPristine()) {
           // 이 기기가 쓰던 방인데 서버에 내용이 없다 = 방이 지워졌을 가능성. 조용히 재생성하지 않고 묻는다.
@@ -624,6 +659,7 @@
   }
 
   function leaveRoom() {
+    requestedRoom = '';
     detach();
     sync.roomId = null;
     sync.lastDoc = null;
@@ -670,6 +706,27 @@
     getState: publicState,
     onStatus: function (cb) { sync.listeners.push(cb); },
     createRoom: createRoom,
+    signIn: function (email, password) {
+      if (!authRequired || !sync.adapter) return Promise.reject(new Error('가족 계정 설정을 확인해 주세요.'));
+      return sync.adapter.signIn(email, password).then(function () {
+        signedIn = true;
+        var room = requestedRoom || readStoredRoom();
+        if (room) return joinRoom(room, { silent: room === readStoredRoom() });
+        setStatus('off');
+        return null;
+      });
+    },
+    sendPasswordReset: function (email) {
+      if (!authRequired || !sync.adapter) return Promise.reject(new Error('가족 계정 설정을 확인해 주세요.'));
+      return sync.adapter.sendPasswordReset(email);
+    },
+    signOut: function () {
+      if (!authRequired || !sync.adapter) return Promise.resolve();
+      return sync.adapter.signOut().then(function () {
+        signedIn = false;
+        leaveRoom();
+      });
+    },
     joinRoom: joinRoom,
     leaveRoom: leaveRoom,
     extractRoomId: extractRoomId,

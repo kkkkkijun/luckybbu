@@ -45,7 +45,7 @@ class TestDelivery(unittest.TestCase):
             spec.loader.exec_module(module)
         module.call = request
         module.db_url = lambda: 'https://example.invalid'
-        with patch.dict(os.environ, {'PUSH_ROOM_ID': 'a' * 24, 'VAPID_PRIVATE_KEY': 'TEST PRIVATE KEY', 'PUSH_TEST': ''}):
+        with patch.dict(os.environ, {'PUSH_ROOM_ID': 'a' * 24, 'VAPID_PRIVATE_KEY': 'TEST PRIVATE KEY', 'PUSH_TEST': '', 'PUSH_AUTH_EMAIL': '', 'PUSH_AUTH_PASSWORD': ''}):
             with self.assertRaises(SystemExit) as failure:
                 module.main()
             self.assertEqual(failure.exception.code, 1)

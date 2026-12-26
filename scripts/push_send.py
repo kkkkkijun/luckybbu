@@ -13,6 +13,7 @@ import re
 import sys
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from pywebpush import WebPushException, webpush
@@ -28,6 +29,25 @@ def db_url():
     if not m:
         sys.exit('firebase-config.js에서 databaseURL을 찾지 못했어요')
     return m.group(1).rstrip('/')
+
+
+def firebase_token():
+    """Optional dedicated Firebase Auth account for the scoped push rules."""
+    email = os.environ.get('PUSH_AUTH_EMAIL', '')
+    password = os.environ.get('PUSH_AUTH_PASSWORD', '')
+    if not email and not password:
+        return ''
+    if not email or not password:
+        sys.exit('푸시 전용 Firebase 계정 설정이 불완전합니다.')
+    with open('firebase-config.js', encoding='utf-8') as config:
+        api_key = re.search(r'apiKey:\s*"([^"]+)"', config.read())
+    if not api_key:
+        sys.exit('Firebase 웹 API 키를 찾지 못했습니다.')
+    url = 'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?' + urllib.parse.urlencode({'key': api_key[1]})
+    try:
+        return call('POST', url, {'email': email, 'password': password, 'returnSecureToken': True})['idToken']
+    except Exception:
+        sys.exit('푸시 전용 Firebase 계정 인증에 실패했습니다.')
 
 
 def call(method, url, body=None):
@@ -48,10 +68,12 @@ def main():
         sys.exit('VAPID_PRIVATE_KEY 시크릿이 없거나 PEM 형식이 아니에요')
 
     base = f'{db_url()}/rooms/{room}'
+    token = firebase_token()
 
     def db(method, path, body=None):
+        suffix = '?' + urllib.parse.urlencode({'auth': token}) if token else ''
         try:
-            return call(method, f'{base}/{path}.json', body)
+            return call(method, f'{base}/{path}.json{suffix}', body)
         except urllib.error.URLError:
             raise RuntimeError('푸시 기록 저장소 요청에 실패했습니다.') from None
     now = datetime.datetime.now(KST)

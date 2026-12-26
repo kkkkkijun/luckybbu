@@ -8202,6 +8202,24 @@ datesSorted().forEach(function (d) {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { window.prompt('길게 눌러 복사하세요', text); });
     else window.prompt('길게 눌러 복사하세요', text);
   }
+  function blProtectedShortcutGuide(url, kinds) {
+    var cfg = window.FIREBASE_CONFIG;
+    var loginUrl = 'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + encodeURIComponent(cfg.apiKey);
+    var copy = function (value, title) {
+      return '<div class="bl-copy"><code>' + escapeHtml(value) + '</code><button type="button" class="btn btn--small btn--primary" data-action="bl-copy" data-text="' +
+        escapeHtml(value) + '" data-label="' + title + '">' + title + ' 복사</button></div>';
+    };
+    return '<p class="bl-note">기존 단축어의 위젯은 그대로 연결해 두고, 단축어 편집 화면에서 아래 동작을 설정하세요. 가족 로그인 비밀번호 대신 관리자가 이 휴대폰에 발급한 단축어 전용 계정을 사용하세요.</p>' +
+      '<ol class="bl-steps"><li>기존 기록 동작 위에 <b>URL 콘텐츠 가져오기</b>를 추가하세요. 방법은 <b>POST</b>, 본문은 <b>JSON</b>입니다.' + copy(loginUrl, '인증 주소') +
+      '본문에 <code>email</code>, <code>password</code>를 텍스트로 넣고, <code>returnSecureToken</code>은 불리언 <code>true</code>로 지정하세요.</li>' +
+      '<li>인증 결과에서 <b>사전 값 가져오기</b>로 <code>idToken</code>을 꺼내세요. 토큰이 비어 있거나 오류가 있으면 기록 동작을 멈추도록 설정하세요.</li>' +
+      '<li>기존 기록 주소 뒤에 <code>?auth=</code>를 붙이고, 바로 뒤에 위에서 꺼낸 <code>idToken</code> 변수를 넣으세요.' + copy(url + '?auth=', '기록 주소') +
+      '방법은 <b>POST</b>, 본문은 <b>JSON</b>입니다. <code>kind</code>는 기록 종류, <code>who</code>는 관리자가 등록한 기록자 이름, <code>t</code>는 <code>.sv</code> 값이 <code>timestamp</code>인 사전입니다. 양·메모는 텍스트 <code>detail</code>에 넣을 수 있어요.</li>' +
+      '<li>한 번 시험 실행한 뒤 육아일지에서 기록을 확인하세요. 기존 위젯, 동작 버튼, 뒷면 탭은 같은 단축어를 계속 사용할 수 있어요.<div class="bl-copy-row">' +
+      kinds.map(function (kind) {
+        return '<button type="button" class="bt-chip" data-action="bl-copy" data-text="' + kind[0] + '" data-label="' + kind[1] + ' 값">' + kind[1] + ' <code>' + kind[0] + '</code></button>';
+      }).join('') + '</div></li></ol><p class="bl-note">전용 계정 정보가 들어 있는 단축어를 공유하지 마세요. 휴대폰을 잃어버리면 관리자에게 이 계정의 차단을 요청하세요.</p>';
+  }
   function openBlGuide() {
     var g = $('#bl-guide'); if (!g) return;
     var url = blShortcutUrl(), me = myName();
@@ -8223,6 +8241,7 @@ datesSorted().forEach(function (d) {
       '<li><b>홈 화면</b> 빈 곳을 길게 누르기 → 왼쪽 위 <b>편집 → 위젯 추가</b> → <b>단축어</b> → 4칸 크기 추가 → 위젯을 길게 눌러 <b>위젯 편집</b>에서 만든 단축어를 고르세요. 잠금 화면 위젯, 동작 버튼(아이폰 15 Pro 이상), 뒷면 탭(설정 › 손쉬운 사용 › 터치 › 뒷면 탭)에도 연결할 수 있어요.</li>' +
       '</ol><p class="bl-note">위젯으로 남긴 기록은 앱을 열면 바로 보이고 가족과 공유돼요. 분유 ml 같은 내용은 나중에 목록에서 눌러 추가해도 돼요.<br>이 주소는 우리 가족 방 주소라 다른 사람에게 보내지 마세요.</p>'
     ) : '<p class="bl-note">가족 공유를 켜야 위젯을 쓸 수 있어요. 이도로그 위쪽의 ‘가족 공유’를 먼저 켜 주세요.</p>';
+    if (url && window.ChecklistSync.getState().authRequired) body = blProtectedShortcutGuide(url, kinds);
     hideToast();
     g.querySelector('.bl-guide__body').innerHTML = body;
     g.hidden = false; document.body.classList.add('has-sheet');
@@ -9070,23 +9089,31 @@ datesSorted().forEach(function (d) {
     if (!st.configured) {
       html += '<p class="share__text">가족 공유를 쓰려면 사이트에 Firebase 설정이 필요합니다. 아직 설정되어 있지 않아 기록은 이 기기에만 저장됩니다.</p>';
       html += '<p class="share__text">설정 방법은 README의 ‘가족 공유(동기화) 설정’을 참고하세요.</p>';
+    } else if (st.authRequired && !st.signedIn) {
+      html += '<p class="share__text">관리자가 등록한 가족 계정으로 로그인해 주세요.</p>' +
+        '<form class="share-auth" data-action="family-sign-in"><label>이메일 <input type="email" name="email" autocomplete="username" required></label>' +
+        '<label>비밀번호 <input type="password" name="password" autocomplete="current-password" required></label>' +
+        '<div class="note-form__actions"><button type="button" class="btn btn--small" data-action="family-reset-password">비밀번호 재설정</button>' +
+        '<button type="submit" class="btn btn--small btn--primary">로그인</button></div></form>';
+      if (st.detail && st.status === 'error') html += '<p class="field-error">' + escapeHtml(st.detail) + '</p>';
     } else if (st.roomId) {
       html += '<p class="share__text">이 기기는 아래 링크와 연결되어 있습니다. 같은 링크를 연 기기끼리 체크리스트·진료 메모·꼭 기억하기가 실시간으로 함께 바뀝니다.</p>';
       html += '<div class="share__linkrow"><label class="visually-hidden" for="share-link">공유 링크</label><input type="text" id="share-link" readonly value="' + escapeHtml(st.link) + '"><button type="button" class="btn btn--small" data-action="copy-link">링크 복사</button></div>';
       html += '<div class="share__linkrow"><label class="visually-hidden" for="share-code">공유 코드</label><input type="text" id="share-code" readonly value="' + escapeHtml(st.roomId) + '"><button type="button" class="btn btn--small" data-action="copy-code">코드 복사</button></div>';
       html += '<p class="share__text share__text--muted">📱 홈 화면에 추가한 웹앱은 카톡 링크를 눌러도 연결되지 않습니다(아이폰은 링크를 사파리에서 엽니다). 웹앱을 연 뒤 설정 → 가족 공유에 위 코드를 붙여넣고 ‘참여’를 누르세요.</p>';
       html += '<p class="share__status">상태: ' + escapeHtml(syncStatusText(st) || '대기') + (st.detail ? ' · ' + escapeHtml(st.detail) : '') + (st.lastSyncedAt ? ' · 마지막 동기화 ' + escapeHtml(timeStampOf(st.lastSyncedAt)) : '') + '</p>';
-      html += '<p class="share__text share__text--muted">링크를 아는 사람은 누구나 볼 수 있으니 가족에게만 보내세요. 카카오톡 등으로 보내고 받은 기기에서 링크를 열면 바로 연결됩니다.</p>';
+      if (!st.authRequired) html += '<p class="share__text share__text--muted">링크를 아는 사람은 누구나 볼 수 있으니 가족에게만 보내세요. 카카오톡 등으로 보내고 받은 기기에서 링크를 열면 바로 연결됩니다.</p>';
       html += '<div class="note-form__actions"><button type="button" class="btn btn--small btn--danger" data-action="leave-room">이 기기에서 공유 끊기</button></div>';
     } else {
-      html += '<p class="share__text">공유 링크를 만들면 지금 이 기기의 목록이 서버에 올라가고, 그 링크를 연 다른 기기와 실시간으로 함께 바뀝니다. 로그인은 필요 없습니다.</p>';
-      html += '<div class="note-form__actions"><button type="button" class="btn btn--primary btn--small" data-action="create-room">공유 링크 만들기</button></div>';
+      if (!st.authRequired) html += '<p class="share__text">공유 링크를 만들면 지금 이 기기의 목록이 서버에 올라가고, 그 링크를 연 다른 기기와 실시간으로 함께 바뀝니다. 로그인은 필요 없습니다.</p>';
+      if (!st.authRequired) html += '<div class="note-form__actions"><button type="button" class="btn btn--primary btn--small" data-action="create-room">공유 링크 만들기</button></div>';
       html += '<p class="share__text" style="margin-top:10px">이미 받은 링크나 코드가 있다면 여기에 붙여넣으세요.</p>';
       html += '<form class="share__linkrow" data-action="join-room"><label class="visually-hidden" for="join-link">받은 공유 링크 또는 코드</label><input type="text" id="join-link" placeholder="공유 링크 또는 코드 붙여넣기" autocomplete="off" autocapitalize="off" autocorrect="off"><button type="submit" class="btn btn--small">참여</button></form>';
       html += '<p class="share__text share__text--muted">홈 화면 웹앱에서는 카톡 링크를 눌러도 연결되지 않으니, 링크(또는 코드)를 복사해 여기에 붙여넣고 참여하세요.</p>';
       if (st.status === 'error' && st.detail) html += '<p class="field-error">' + escapeHtml(st.detail) + '</p>';
       if (st.status === 'connecting') html += '<p class="share__status">연결 중…</p>';
     }
+    if (st.authRequired && st.signedIn) html += '<button type="button" class="btn btn--small" data-action="family-sign-out">가족 계정 로그아웃</button>';
     body.innerHTML = html;
   }
 
@@ -9129,6 +9156,21 @@ datesSorted().forEach(function (d) {
       if (!btn || btn.tagName !== 'BUTTON') return;
       var S = window.ChecklistSync;
       switch (btn.dataset.action) {
+        case 'family-reset-password': {
+          var emailField = btn.form.elements.email;
+          if (!emailField.reportValidity()) break;
+          btn.disabled = true;
+          S.sendPasswordReset(emailField.value.trim()).then(function () {
+            showToast('등록된 이메일이라면 비밀번호 재설정 안내가 도착해요.');
+          }, function (error) {
+            if (error.code === 'auth/user-not-found') showToast('등록된 이메일이라면 비밀번호 재설정 안내가 도착해요.');
+            else showToast('지금은 재설정 안내를 보낼 수 없어요. 잠시 후 다시 시도해 주세요.');
+          }).finally(function () { btn.disabled = false; });
+          break;
+        }
+        case 'family-sign-out':
+          S.signOut().catch(function () { showToast('로그아웃할 수 없어요. 다시 시도해 주세요.'); });
+          break;
         case 'create-room':
           ensureDeviceName();
           S.createRoom().then(function () { showToast('공유 링크를 만들었습니다. 링크를 복사해 가족에게 보내세요.'); }, function () { /* status shows the error */ });
@@ -9152,6 +9194,15 @@ datesSorted().forEach(function (d) {
       }
     });
     $('#share-panel').addEventListener('submit', function (e) {
+      if (e.target.matches('[data-action="family-sign-in"]')) {
+        e.preventDefault();
+        var fields = e.target.elements, submit = e.target.querySelector('button');
+        submit.disabled = true;
+        window.ChecklistSync.signIn(fields.email.value.trim(), fields.password.value).catch(function () {
+          showToast('로그인 또는 방 연결에 실패했어요. 계정과 등록된 방을 확인해 주세요.');
+        }).finally(function () { submit.disabled = false; fields.password.value = ''; });
+        return;
+      }
       var form = e.target.closest('form[data-action="join-room"]');
       if (!form) return;
       e.preventDefault();
