@@ -39,10 +39,14 @@ def checks(page):
     assert card.locator('[data-portal-elapsed]').all_inner_texts() == ['6시간 전', '4시간 40분 전']
     page.clock.fast_forward(60000)
     assert card.locator('[data-portal-elapsed]').all_inner_texts() == ['6시간 1분 전', '4시간 41분 전']
-    feed_time, diaper_time = card.locator('.fa-pcard__time').all()
+    metrics = card.locator('.fa-pcard__grid > span')
+    assert metrics.count() == 3
     for width in [320, 390, 1440]:
         page.set_viewport_size({'width': width, 'height': 844})
-        assert feed_time.bounding_box()['y'] == diaper_time.bounding_box()['y']
+        boxes = [metric.bounding_box() for metric in metrics.all()]
+        assert boxes[0]['y'] == boxes[1]['y'] == boxes[2]['y']
+        assert boxes[0]['x'] < boxes[1]['x'] < boxes[2]['x']
+        assert card.evaluate('node => node.scrollWidth <= node.clientWidth')
     page.set_viewport_size({'width': 390, 'height': 844})
     page.locator('[data-space=mamibag]').click()
     page.locator('[data-action=mb-open][data-target=babylog]').click()
