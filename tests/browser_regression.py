@@ -36,6 +36,10 @@ def checks(page):
     assert page.locator('.fa-pcard__grid > span').last.locator('b').inner_text() == '11:20'
     card = page.locator('.fa-pcard')
     assert '이도의 현황' in card.inner_text() and '참고량' not in card.inner_text()
+    assert card.locator('.fa-pcard__head [aria-hidden=true]').inner_text() == '👶🏻'
+    icons = card.locator('.fa-pcard__grid small svg[aria-hidden=true]')
+    assert icons.count() == 3
+    assert icons.nth(1).locator('circle').count() == icons.nth(2).locator('circle').count() == 1
     assert card.locator('[data-portal-elapsed]').all_inner_texts() == ['6시간 전', '4시간 40분 전']
     page.clock.fast_forward(60000)
     assert card.locator('[data-portal-elapsed]').all_inner_texts() == ['6시간 1분 전', '4시간 41분 전']

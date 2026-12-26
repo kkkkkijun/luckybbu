@@ -2527,6 +2527,9 @@ datesSorted().forEach(function (d) {
     syringe2: '<path d="M18 2l4 4M17 7l3-3M14 4l6 6M9 11l4 4M5 19l-3 3"/><path d="M19 9L8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5"/>',
     cube: '<path d="M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7z"/><path d="M3.3 7L12 12l8.7-5M12 22V12"/>'
   };
+  var STATUS_CLOCK_PATH = '<circle cx="17.5" cy="16.5" r="5"/><path d="M17.5 13.8v2.7l1.7 1"/>';
+  SVG_PATHS.bottleTime = '<g transform="translate(-1 0) scale(.78)">' + SVG_PATHS.bottle + '</g>' + STATUS_CLOCK_PATH;
+  SVG_PATHS.diaperTime = '<g transform="translate(0 1) scale(.65)">' + SVG_PATHS.diaper + '</g>' + STATUS_CLOCK_PATH;
   function svgIcon(name, size) {
     var s = size || 24;
     return '<svg class="ico" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SVG_PATHS[name] + '</svg>';
@@ -7846,9 +7849,12 @@ datesSorted().forEach(function (d) {
     var A = faAnalyze(Date.now());
     return { A: A, today: A.td.ml, ref: A.ref ? A.ref.lo : 0, pct: A.ref && A.td.ml ? Math.round(A.td.ml / A.ref.lo * 100) : null };
   }
-  function faPortalTimeHtml(label, timestamp) {
+  function faPortalLabelHtml(label, icon) {
+    return '<small>' + svgIcon(icon, 16) + ' ' + label + '</small>';
+  }
+  function faPortalTimeHtml(label, timestamp, icon) {
     var date = timestamp === null ? null : new Date(timestamp);
-    return '<span><small>' + label + '</small><span class="fa-pcard__time"><b>' + (date ? timeStampOf(date) : '—') + '</b>' +
+    return '<span>' + faPortalLabelHtml(label, icon) + '<span class="fa-pcard__time"><b>' + (date ? timeStampOf(date) : '—') + '</b>' +
       (date ? '<em data-portal-elapsed="' + timestamp + '">' + agoText(timestamp) + '</em>' : '') + '</span>' +
       (date && dayKey(timestamp) !== todayStamp() ? '<em>' + md(date) + '</em>' : '') + '</span>';
   }
@@ -7858,11 +7864,11 @@ datesSorted().forEach(function (d) {
     if (!b) return '';
     var A = b.A;
     return '<button type="button" class="fa-pcard" data-action="open-feeding" aria-label="수유 분석 열기" aria-describedby="portal-feeding-summary">' +
-      '<span class="fa-pcard__head"><b>🍼 이도의 현황</b>' + faChip(A.level) + '</span>' +
+      '<span class="fa-pcard__head"><b><span aria-hidden="true">👶🏻</span> 이도의 현황</b>' + faChip(A.level) + '</span>' +
       '<span class="fa-pcard__grid" id="portal-feeding-summary">' +
-      '<span><small>현 수유량</small><b>' + (A.td.formulaN ? faMl(A.td.ml) : '—') + '</b></span>' +
-      faPortalTimeHtml('마지막 수유시간', A.lastFeedT) +
-      faPortalTimeHtml('마지막 대소변 시간', A.lastDiaperT) +
+      '<span>' + faPortalLabelHtml('현 수유량', 'bottle') + '<b>' + (A.td.formulaN ? faMl(A.td.ml) : '—') + '</b></span>' +
+      faPortalTimeHtml('마지막 수유시간', A.lastFeedT, 'bottleTime') +
+      faPortalTimeHtml('마지막 대소변 시간', A.lastDiaperT, 'diaperTime') +
       '</span></button>';
   }
   function saveFeedPlan(form) {
