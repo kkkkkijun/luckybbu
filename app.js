@@ -7997,7 +7997,7 @@ datesSorted().forEach(function (d) {
 
   /* ---------- 육아 일지: 패턴 그래프 (일간 · 주간 · 월간) ---------- */
   var BL_DAY_MS = 86400000;
-  var BL_METRICS = [['feed', '수유'], ['interval', '수유 간격'], ['ml', '분유량'], ['sleep', '수면'], ['diaper', '기저귀']];
+  var BL_METRICS = [['feed', '수유'], ['interval', '수유 간격'], ['ml', '수유량'], ['sleep', '수면'], ['diaper', '기저귀']];
   // 하루치 통계와 그 날 위에 그릴 표시(점·막대)
   function blDayData(iso, sp) {
     var start = dateOf(iso).getTime(), end = start + BL_DAY_MS, now = Date.now();
@@ -8095,7 +8095,7 @@ datesSorted().forEach(function (d) {
       stat('rose', 'breast', '수유', avg('feed') + '회', feedSub) +
       stat('rose', 'bottle', '평균 수유 텀', intervalDays ? durText(dailyIntervalSum / intervalDays) : '—',
         intervalDays ? (n === 1 ? '모유·분유 기준' : '간격을 확인한 ' + intervalDays + '일 기준') : '비교할 수유 기록 없음') +
-      stat('peach', 'bottle', '분유량', avg('ml') ? Math.round(tot.ml / div) + 'ml' : '-', '') +
+      stat('peach', 'bottle', '수유량', avg('ml') ? Math.round(tot.ml / div) + 'ml' : '-', '') +
       stat('lav', 'moon', '수면', tot.sleepMs ? blHours(tot.sleepMs / div) : '-', '') +
       stat('yel', 'drop', '기저귀', avg('diaper') + '회', tot.diaper ? '소변 ' + avg('pee') + ' · 대변 ' + avg('poop') : '') +
       (n === 1 ? stat('sky', 'bath', '목욕', tot.bath ? tot.bath + '번' : '-', '') : stat('sky', 'bath', '목욕', tot.bath ? tot.bath + '번' : '-', '기간 합계')) + '</div>';

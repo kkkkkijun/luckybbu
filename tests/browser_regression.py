@@ -57,6 +57,8 @@ def checks(page):
     page.locator('[data-tab=pattern]').click()
     average = page.locator('.blp-stat').filter(has_text='평균 수유 텀')
     assert '4시간' in average.inner_text()
+    assert page.locator('.blp-stat').filter(has_text='수유량').is_visible()
+    assert page.locator('[data-metric=ml]').inner_text() == '수유량'
     page.locator('[data-range=week]').click()
     page.locator('[data-metric=interval]').click()
     assert page.locator('.blp-bar[title="12/20 4시간"]').count() == 1
