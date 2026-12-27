@@ -23,8 +23,11 @@
   // 화면: portal(luckybbu 첫 화면) · ledger(가계부) · 나머지는 이도로그 공간
   // 화면에서 숨긴 공간(데이터는 그대로 보관·동기화): 출산 당일 · 택일 · 작명
   var HIDDEN_VIEWS = ['birthday', 'picks', 'names'];
-  function shownView(v) { return HIDDEN_VIEWS.indexOf(v) !== -1 ? 'home' : v; }
-  var VIEWS = ['portal', 'ledger', 'calendar', 'home', 'checklist', 'notes', 'picks', 'names', 'settings', 'supports', 'memos', 'birthday', 'growth', 'babylog', 'feeding', 'vaccine', 'pediatric-er', 'supplies', 'yun'];
+  function shownView(v) {
+    if (v === 'feeding') return 'babylog';
+    return HIDDEN_VIEWS.indexOf(v) !== -1 ? 'home' : v;
+  }
+  var VIEWS = ['portal', 'ledger', 'calendar', 'home', 'checklist', 'notes', 'picks', 'names', 'settings', 'supports', 'memos', 'birthday', 'growth', 'babylog', 'vaccine', 'pediatric-er', 'supplies', 'yun'];
   // 이도로그 분류는 '출산'·'육아' 묶음으로 나뉜다. 예전 데이터는 이름으로 한 번 정한다.
   var GROUPS = ['birth', 'baby'];
   function defaultGroupFor(name) { var n = String(name || ''); if (/맞이|의류|출산|병원|조리원/.test(n)) return 'birth'; return /육아|이유식|예방접종|성장/i.test(n) ? 'baby' : 'birth'; }
@@ -968,7 +971,7 @@
 
   /* ---------- state ---------- */
   var state;
-  var ui = { filter: 'all', editMode: false, pendingUndo: null, undoTimer: null, collapsed: {}, noteForm: null, qtyEdit: null, highlightEdit: false, activeCategory: null, highlightsCollapsed: false, itemEdit: null, view: 'checklist', picksEdit: null, picksActive: 'gpt', dateEdit: null, nameEdit: null, search: '', searchOpen: false, stripOpen: false, onboardingDismissed: false, deviceName: '', autoName: '', toastRemote: true, activity: [], supportEdit: null, memoFocus: null, templateCleared: false, bulkOpen: null, doneTab: {}, tagFilter: {}, tagsMigrated: false, subTab: {}, subsMigrated: false, showSubLabel: false, recordTab: 'notes', planTab: 'picks', addSub: {}, addSubPick: {}, memoOpen: null, memoEdit: false, memoDraft: '', commentDraft: '', tableSel: null, noteComments: {}, noteCommentDraft: {}, noteOpen: null, noteDraft: null, pendingDraft: null, detailFrom: null, archiveTab: 'fav', rxOpen: {}, rxDraft: {}, ledgerMonth: '', ledgerForm: null, ledgerType: 'out', budgetEdit: false, settingsFrom: 'mamibag', portalSeeded: false, weekSeeded: false, hospSeeded: false, supportModal: null, supportFilter: 'all', supportsSeeded: false, birthSeeded: false, birthEdit: false, birthFilter: 'all', birthHideCsec: false, birthExpand: {}, birthForm: null, grForm: null, blEdit: null, logDay: '', blTab: 'log', blRange: 'day', blMetric: 'feed', blSelect: false, blSel: {}, blMonth: '', vxSheet: null, vxInfo: null, vxPastOpen: false, spSpendOpen: {}, spSpendTag: '', spSpendMore: {}, spTagEdit: false, spDraft: {}, careSeeded: false, bdTab: 'todo', careExpand: {}, careAdd: null, careDateEdit: false, showRoles: true, yunTab: 'menu', yunDay: '', yunPick: '', yunIngEdit: null, yunItemEdit: null, yunStore: '', yunShopBy: 'menu', yunOpen: {}, yunStoresEdit: false, yunMenuForm: null, yunDraft: null, faRange: 7, faPlanEdit: false };
+  var ui = { filter: 'all', editMode: false, pendingUndo: null, undoTimer: null, collapsed: {}, noteForm: null, qtyEdit: null, highlightEdit: false, activeCategory: null, highlightsCollapsed: false, itemEdit: null, view: 'checklist', picksEdit: null, picksActive: 'gpt', dateEdit: null, nameEdit: null, search: '', searchOpen: false, stripOpen: false, onboardingDismissed: false, deviceName: '', autoName: '', toastRemote: true, activity: [], supportEdit: null, memoFocus: null, templateCleared: false, bulkOpen: null, doneTab: {}, tagFilter: {}, tagsMigrated: false, subTab: {}, subsMigrated: false, showSubLabel: false, recordTab: 'notes', planTab: 'picks', addSub: {}, addSubPick: {}, memoOpen: null, memoEdit: false, memoDraft: '', commentDraft: '', tableSel: null, noteComments: {}, noteCommentDraft: {}, noteOpen: null, noteDraft: null, pendingDraft: null, detailFrom: null, archiveTab: 'fav', rxOpen: {}, rxDraft: {}, ledgerMonth: '', ledgerForm: null, ledgerType: 'out', budgetEdit: false, settingsFrom: 'mamibag', portalSeeded: false, weekSeeded: false, hospSeeded: false, supportModal: null, supportFilter: 'all', supportsSeeded: false, birthSeeded: false, birthEdit: false, birthFilter: 'all', birthHideCsec: false, birthExpand: {}, birthForm: null, grForm: null, blEdit: null, logDay: '', blTab: 'log', blRange: 'day', blMetric: 'feed', blSelect: false, blSel: {}, blMonth: '', vxSheet: null, vxInfo: null, vxPastOpen: false, spSpendOpen: {}, spSpendTag: '', spSpendMore: {}, spTagEdit: false, spDraft: {}, careSeeded: false, bdTab: 'todo', careExpand: {}, careAdd: null, careDateEdit: false, showRoles: true, yunTab: 'menu', yunDay: '', yunPick: '', yunIngEdit: null, yunItemEdit: null, yunStore: '', yunShopBy: 'menu', yunOpen: {}, yunStoresEdit: false, yunMenuForm: null, yunDraft: null };
 
   // Active tab (narrow screens): falls back to the first category when the saved one is gone.
   function activeCategoryId() {
@@ -1002,7 +1005,8 @@
         if (parsed.collapsed && typeof parsed.collapsed === 'object') ui.collapsed = parsed.collapsed;
         if (typeof parsed.activeCategory === 'string') ui.activeCategory = parsed.activeCategory;
         ui.highlightsCollapsed = parsed.highlightsCollapsed === true;
-        if (VIEWS.indexOf(parsed.view) !== -1) ui.view = shownView(parsed.view);
+        var savedView = shownView(parsed.view);
+        if (VIEWS.indexOf(savedView) !== -1) ui.view = savedView;
         ui.portalSeeded = parsed.portalSeeded === true;
         ui.weekSeeded = parsed.weekSeeded === true;
         ui.hospSeeded = parsed.hospSeeded === true;
@@ -1242,7 +1246,6 @@
     if (ui.view === 'supports' && ui.supportModal) { ui.supportModal = null; document.body.classList.remove('has-modal'); }
     if (ui.view === 'birthday') { ui.birthEdit = false; ui.birthForm = null; }
     if (ui.view === 'growth') ui.grForm = null;
-    if (ui.view === 'feeding') ui.faPlanEdit = false;
     if (ui.view === 'babylog') { ui.blEdit = null; ui.blSelect = false; ui.blSel = {}; closeBlGuide(); }
     if (ui.view === 'vaccine') closeVxSheet(true);
     if (suOpenState && view !== 'supplies') suClose(true);
@@ -1309,7 +1312,6 @@
     var vbd = $('#view-birthday'); if (vbd) vbd.hidden = ui.view !== 'birthday';
     var vgr = $('#view-growth'); if (vgr) vgr.hidden = ui.view !== 'growth';
     var vbl = $('#view-babylog'); if (vbl) vbl.hidden = ui.view !== 'babylog';
-    var vfe = $('#view-feeding'); if (vfe) vfe.hidden = ui.view !== 'feeding';
     var vvx = $('#view-vaccine'); if (vvx) vvx.hidden = ui.view !== 'vaccine';
     $('#view-pediatric-er').hidden = ui.view !== 'pediatric-er';
     var vsu = $('#view-supplies'); if (vsu) vsu.hidden = ui.view !== 'supplies';
@@ -1371,7 +1373,6 @@
     renderBirthday();
     renderGrowth();
     renderBabyLog();
-    renderFeeding();
     renderVaccine();
     renderSupplies();
     renderYun();
@@ -2611,14 +2612,6 @@ datesSorted().forEach(function (d) {
           '<span class="mb-tile__meta">' + escapeHtml(meta) + '</span>' +
           (live ? '<span class="mb-tile__live">' + escapeHtml(live) + '</span>' : '') + '</button>';
       }).join('');
-      // 육아 묶음 맨 위: 수유 분석(한 줄 전체). 오늘 분유량과 상태를 바로 보여 준다
-      if (g === 'baby') {
-        var fb = faBrief(), fl = fb ? FA_LV[fb.A.level] : null;
-        html = '<button type="button" class="mb-tile mb-tile--wide" data-action="mb-open" data-target="feeding" data-label="수유분석">' +
-          '<span class="mb-tile__icon">' + svgIcon('bottle', 28) + '</span><span class="mb-tile__txt"><span class="mb-tile__label">수유분석</span>' +
-          '<span class="mb-tile__meta">' + (fb && fb.A.td.formulaN ? '오늘 분유 ' + faMl(fb.today) + (fb.A.ref ? ' · 참고 ' + faRefText(fb.A.ref) : '') : '체중 기반 참고량 · 수유·배변 패턴') + '</span></span>' +
-          (fl ? '<span class="fa-chip fa-chip--' + fl.c + '">' + fl.t + '</span>' : '') + '</button>' + html;
-      }
       grid.innerHTML = html;
     });
   }
@@ -7543,7 +7536,7 @@ datesSorted().forEach(function (d) {
     A.trend = null;
     if (A.avg3.n >= 2 && A.base7.n >= 3 && A.base7.v > 0) A.trend = (A.avg3.v - A.base7.v) / A.base7.v;
     // ---- B. 수유 패턴 ----
-    var range = ui.faRange === 14 || ui.faRange === 30 ? ui.faRange : 7;
+    var range = 7;
     A.range = range;
     var from = dateOf(isoOf(addDays(dateOf(today), -(range - 1)))).getTime();
     var allGaps = faFeedGaps(ix.feeds);
@@ -7700,155 +7693,7 @@ datesSorted().forEach(function (d) {
     add('info', '먹이는 방법', '계산된 참고량을 채우려고 억지로 먹이지 마세요. 먹다가 몸을 비틀거나 산만해지면 다 먹었다는 신호일 수 있어요(AAP). 아기가 원할 때 먹이고, 젖병을 꼭 다 비우게 하지 않아도 돼요(NHS).', '일반 안내');
   }
 
-  /* ---- 수유 분석 화면 ---- */
   function faChip(lv) { if (!FA_LV[lv]) return ''; return '<span class="fa-chip fa-chip--' + FA_LV[lv].c + '">' + FA_LV[lv].t + '</span>'; }
-  function faBarsHtml(A) {
-    var n = A.range, days = [], max = 0;
-    for (var i = n - 1; i >= 0; i--) { var iso = isoOf(addDays(dateOf(A.today), -i)); var d = faDayOf(A.ix, iso), r = faRefFor(iso), ok = r && !A.refWhy.length; days.push({ d: d, ref: ok ? r.lo : 0, refHi: ok ? r.hi : 0 }); max = Math.max(max, d.ml, ok ? r.hi : 0); }
-    if (!max) return '<p class="fa-empty">이 기간에는 분유량 기록이 없어요.</p>';
-    max = Math.ceil(max / 100) * 100;
-    var step = n <= 7 ? 1 : n <= 14 ? 2 : 5;
-    return '<div class="fa-bars" role="img" aria-label="날짜별 분유량' + (A.ref ? '과 참고량' : '') + '">' + days.map(function (x, i) {
-      var today = x.d.iso === A.today, h = x.d.ml / max * 100, rh = x.ref / max * 100, rhh = Math.max(0.8, (x.refHi - x.ref) / max * 100), miss = x.d.formulaN > x.d.mlN;
-      var lab = (i % step === 0 || today) ? (today ? '오늘' : String(dateOf(x.d.iso).getDate())) : '';
-      return '<div class="fa-bar' + (today ? ' is-today' : '') + (miss ? ' is-miss' : '') + '" title="' + faMd(x.d.iso) + ' ' + faMl(x.d.ml) + (x.ref ? ' / 참고 ' + faRefText({ lo: x.ref, hi: x.refHi }) : '') + (miss ? ' · 양 안 적은 분유 있음' : '') + '">' +
-        '<span class="fa-bar__col"><i style="height:' + h.toFixed(1) + '%"></i>' + (x.ref ? '<b style="bottom:' + rh.toFixed(1) + '%;height:' + rhh.toFixed(1) + '%"></b>' : '') + '</span><small>' + lab + '</small></div>';
-    }).join('') + '</div><p class="fa-legend"><span class="fa-key fa-key--ml"></span>분유량' + (A.ref ? ' <span class="fa-key fa-key--ref"></span>그날 참고 범위' : '') + ' <span class="fa-key fa-key--today"></span>오늘(진행 중) · 최대 ' + faMl(max) + '</p>';
-  }
-  function faCountBarsHtml(A, pick, cls, label) {
-    var n = A.range, days = [], max = 0;
-    for (var i = n - 1; i >= 0; i--) { var d = faDayOf(A.ix, isoOf(addDays(dateOf(A.today), -i))); days.push(d); max = Math.max(max, pick(d)); }
-    if (!max) return '';
-    var step = n <= 7 ? 1 : n <= 14 ? 2 : 5;
-    return '<div class="fa-bars fa-bars--small ' + cls + '" role="img" aria-label="' + label + '">' + days.map(function (d, i) {
-      var today = d.iso === A.today, v = pick(d);
-      return '<div class="fa-bar' + (today ? ' is-today' : '') + '" title="' + faMd(d.iso) + ' ' + v + '회"><span class="fa-bar__col"><i style="height:' + (v / max * 100).toFixed(1) + '%"></i>' + (v && n <= 14 ? '<em>' + v + '</em>' : '') + '</span><small>' + ((i % step === 0 || today) ? (today ? '오늘' : dateOf(d.iso).getDate()) : '') + '</small></div>';
-    }).join('') + '</div>';
-  }
-  function faDiaperBarsHtml(A) {
-    var n = A.range, days = [], max = 0;
-    for (var i = n - 1; i >= 0; i--) { var d = faDayOf(A.ix, isoOf(addDays(dateOf(A.today), -i))); days.push(d); max = Math.max(max, d.pee, d.poop); }
-    if (!max) return '<p class="fa-empty">이 기간에는 기저귀 기록이 없어요.</p>';
-    var step = n <= 7 ? 1 : n <= 14 ? 2 : 5;
-    return '<div class="fa-bars fa-bars--pair" role="img" aria-label="날짜별 소변·대변 횟수">' + days.map(function (d, i) {
-      var today = d.iso === A.today;
-      return '<div class="fa-bar' + (today ? ' is-today' : '') + (d.diaperN ? '' : ' is-none') + '" title="' + faMd(d.iso) + (d.diaperN ? ' 소변 ' + d.pee + ' · 대변 ' + d.poop : ' 기록 없음') + '"><span class="fa-bar__col"><i class="k-pee" style="height:' + (d.pee / max * 100).toFixed(1) + '%"></i><i class="k-poop" style="height:' + (d.poop / max * 100).toFixed(1) + '%"></i></span><small>' + ((i % step === 0 || today) ? (today ? '오늘' : dateOf(d.iso).getDate()) : '') + '</small></div>';
-    }).join('') + '</div><p class="fa-legend"><span class="fa-key fa-key--pee"></span>소변 <span class="fa-key fa-key--poop"></span>대변 · 빈 칸은 기록 없는 날</p>';
-  }
-  function faHoursHtml(A) {
-    var max = Math.max.apply(null, A.hours);
-    if (!max) return '';
-    return '<div class="fa-hours" role="img" aria-label="시간대별 수유 횟수 (최근 ' + A.range + '일)">' + A.hours.map(function (v, h) {
-      var night = h >= FA_GUIDE.nightFrom || h < FA_GUIDE.nightTo;
-      return '<span class="fa-hour' + (night ? ' is-night' : '') + '" title="' + h + '시 ' + v + '회"><i style="height:' + (v / max * 100).toFixed(1) + '%"></i></span>';
-    }).join('') + '</div><div class="fa-hours__ax"><span>0시</span><span>6</span><span>12</span><span>18</span><span>24</span></div>';
-  }
-  // 몸무게(선)와 하루 분유량(막대)을 한 그림에
-  function faGrowthChartHtml(A) {
-    var ws = A.weights;
-    if (ws.length < 2) return '';
-    var span = Math.max(A.range, Math.round((dateOf(A.today) - dateOf(ws[0].date)) / 86400000) + 1);
-    span = Math.min(span, 120);
-    var start = addDays(dateOf(A.today), -(span - 1)), W = 320, H = 120, padL = 4, padR = 4, padT = 10, padB = 18;
-    var pts = ws.filter(function (g) { return dateOf(g.date) >= start; });
-    var before = ws.filter(function (g) { return dateOf(g.date) < start; }); if (before.length) pts.unshift(before[before.length - 1]);
-    if (pts.length < 2) return '';
-    var x = function (iso) { var d = Math.round((dateOf(iso) - start) / 86400000); return padL + Math.max(0, Math.min(span - 1, d)) / Math.max(1, span - 1) * (W - padL - padR); };
-    var wmin = Math.min.apply(null, pts.map(function (g) { return g.weight; })), wmax = Math.max.apply(null, pts.map(function (g) { return g.weight; }));
-    if (wmax - wmin < 0.2) { wmax += 0.1; wmin -= 0.1; }
-    var y = function (v) { return padT + (1 - (v - wmin) / (wmax - wmin)) * (H - padT - padB); };
-    var mlMax = 0, bars = '';
-    for (var i = 0; i < span; i++) { var d = faDayOf(A.ix, isoOf(addDays(start, i))); mlMax = Math.max(mlMax, d.ml); }
-    if (mlMax) for (var j = 0; j < span; j++) { var dd = faDayOf(A.ix, isoOf(addDays(start, j))); if (!dd.ml) continue; var bh = dd.ml / mlMax * (H - padT - padB) * 0.9, bx = padL + j / Math.max(1, span - 1) * (W - padL - padR); bars += '<rect x="' + (bx - 1.2).toFixed(1) + '" y="' + (H - padB - bh).toFixed(1) + '" width="2.4" height="' + bh.toFixed(1) + '" class="fa-g-ml"/>'; }
-    var line = pts.map(function (g, i) { return (i ? 'L' : 'M') + x(g.date).toFixed(1) + ' ' + y(g.weight).toFixed(1); }).join(' ');
-    var dots = pts.map(function (g) { return '<circle cx="' + x(g.date).toFixed(1) + '" cy="' + y(g.weight).toFixed(1) + '" r="3" class="fa-g-dot"><title>' + faMd(g.date) + ' ' + formatKg(g.weight) + '</title></circle>'; }).join('');
-    var lastP = pts[pts.length - 1], firstP = pts[0];
-    return '<svg class="fa-gchart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="몸무게 ' + formatKg(firstP.weight) + '에서 ' + formatKg(lastP.weight) + ', 막대는 하루 분유량">' + bars +
-      '<path d="' + line + '" class="fa-g-line"/>' + dots +
-      '<text x="' + padL + '" y="' + (H - 4) + '" class="fa-g-ax">' + faMd(isoOf(start)) + '</text><text x="' + (W - padR) + '" y="' + (H - 4) + '" class="fa-g-ax" text-anchor="end">오늘</text></svg>' +
-      '<p class="fa-legend"><span class="fa-key fa-key--w"></span>몸무게 <span class="fa-key fa-key--ml"></span>하루 분유량' + (mlMax ? '(최대 ' + faMl(mlMax) + ')' : '') + '</p>';
-  }
-  function faStat(label, value, sub) { return '<div class="fa-stat"><small>' + label + '</small><b>' + value + '</b>' + (sub ? '<em>' + sub + '</em>' : '') + '</div>'; }
-  function faSec(title, lv, body, note) {
-    return '<section class="card fa-sec"><div class="fa-sec__head"><h3>' + title + '</h3>' + (lv ? faChip(lv) : '') + '</div>' + (note ? '<p class="fa-sec__note">' + note + '</p>' : '') + body + '</section>';
-  }
-  function renderFeeding() {
-    var view = $('#view-feeding'); if (!view || ui.view !== 'feeding') return;
-    var A = faAnalyze(Date.now()), td = A.td, html = '';
-    // 상단 요약
-    var ageTxt = A.ageD === null ? '태어난 날 미입력' : '생후 ' + (A.ageD + 1) + '일';
-    var wTxt = A.weight ? formatKg(A.weight.weight) : '—', wSub = A.weight ? faMd(A.weight.date) + ' 측정 · ' + (A.weightAge === 0 ? '오늘' : A.weightAge + '일 전') : '성장 기록에 입력';
-    var refTxt = A.ref ? faRefText(A.ref) : '—';
-    var lead = A.insights.filter(function (x) { return x.lv !== 'info'; })[0];
-    html += '<section class="card fa-hero fa-hero--' + FA_LV[A.level].c + '"><div class="fa-hero__top">' + faChip(A.level) + '<span class="mut">' + ageTxt + ' · ' + A.typeText + '</span></div>' +
-      '<p class="fa-hero__line">' + (A.level === 'progress' ? '오늘 기록이 쌓이는 중이에요. 하루가 끝나면 비교해 드려요.' : lead ? escapeHtml(lead.text) : '기록이 더 쌓이면 분석해 드려요.') + '</p>' +
-      '<div class="fa-stats">' + faStat('오늘 분유', td.formulaN ? faMl(td.ml) : '—', td.feedN ? '수유 ' + td.feedN + '회 · 진행 중' + (td.formulaN ? '' : ' · 분유 없음') : '아직 기록 없음') + faStat(A.refSrc === 'plan' ? '하루 참고량' : '하루 참고 범위', refTxt, A.refSrc === 'plan' ? '의료진 지침' : A.ref ? '몸무게 × ' + FA_GUIDE.refLo + '~' + FA_GUIDE.refHi : '계산 안 함') + faStat('몸무게', wTxt, wSub) + '</div></section>';
-    var range = '<div class="fa-range" role="group" aria-label="기간">' + [7, 14, 30].map(function (n) { return '<button type="button" class="fa-range__btn' + (A.range === n ? ' is-on' : '') + '" data-action="fa-range" data-n="' + n + '" aria-pressed="' + (A.range === n) + '">' + n + '일</button>'; }).join('') + '</div>';
-    // 1. 오늘
-    var pct = A.ref && td.ml ? Math.round(td.ml / A.ref.lo * 100) : null;
-    var body1 = '<div class="fa-stats fa-stats--4">' + faStat('오늘 누적', td.formulaN ? faMl(td.ml) : '—', td.mlN < td.formulaN ? '양 안 적은 분유 ' + (td.formulaN - td.mlN) + '회' : '') + faStat('수유', td.feedN + '회', (td.breastN ? '모유 ' + td.breastN + ' · ' : '') + '분유 ' + td.formulaN) +
-      faStat('1회 평균', td.mlN ? faMl(td.ml / td.mlN) : '—', '분유 기준') + faStat('최근 24시간', A.last24.mlN ? faMl(A.last24.ml) : '—', A.last24.n + '회') + '</div>' +
-      (A.ref ? '<div class="fa-prog"><div class="fa-prog__bar"><i style="width:' + Math.min(100, pct || 0) + '%"></i></div><p>' + (A.ref.lo === A.ref.hi ? '참고량 ' + faMl(A.ref.lo) + ' 중 ' : '참고 범위 ' + faRefText(A.ref) + ' · 아래쪽 기준 ') + (pct || 0) + '% · <b>기록 진행 중</b> — 하루가 끝나기 전에는 부족하다고 보지 않아요</p></div>' : '') +
-      '<p class="fa-line">마지막 수유 ' + (A.lastFeedT ? agoText(A.lastFeedT) + ' (' + timeStampOf(new Date(A.lastFeedT)) + ')' : '기록 없음') + '</p>';
-    html += faSec('① 오늘의 수유', td.any ? 'progress' : null, body1);
-    // 2. 체중 기반 참고량
-    var plan = state.feedPlan, body2 = '';
-    if (plan) body2 += '<p class="fa-plan"><b>의료진 지침 ' + faMl(plan.ml) + '</b>를 하루 참고량으로 쓰고 있어요' + (plan.note ? ' · ' + escapeHtml(plan.note) : '') + '. <button type="button" class="link-btn" data-action="fa-plan-clear">지우기</button></p>';
-    body2 += '<div class="fa-calc">' + (A.weight ? '<p><b>' + formatKg(A.weight.weight) + ' × ' + FA_GUIDE.refLo + '~' + FA_GUIDE.refHi + 'ml = ' + formatNumber(A.calc) + '~' + faMl(A.calcHi) + '</b> <span class="mut">(몸무게 ' + faMd(A.weight.date) + ' 측정)</span></p>' : '<p class="mut">몸무게를 성장 기록에 넣으면 하루 참고량을 계산해요.</p>') +
-      (A.weight && A.weightAge > FA_GUIDE.staleWeightDays ? '<p class="fa-warn-txt">몸무게를 잰 지 ' + A.weightAge + '일 지났어요. 그사이 자랐다면 참고량이 실제보다 적게 나와요.</p>' : '') +
-      (A.refWhy.length && !plan ? '<p class="fa-limit">지금은 이 값을 기준으로 쓰지 않아요: ' + A.refWhy.join(' · ') + '.</p>' : '') +
-      (A.calcHi && A.calcHi > FA_GUIDE.aapMax ? '<p class="fa-warn-txt">계산 범위가 하루 상단 참고치(AAP 평균 약 960ml · 서비스 ' + faMl(FA_GUIDE.appMax) + ')보다 커요. 계산값을 목표로 삼지 말고 아기 신호에 맞춰 주세요. 계속 더 먹으려 하면 소아청소년과와 상의하세요.</p>' : '') + '</div>' +
-      '<ul class="fa-ref">' + (faPerFeedGuide(A.ageD) ? '<li><span>1회량(AAP)</span><b>' + faPerFeedGuide(A.ageD) + '</b></li>' : '') +
-      '<li><span>하루 상단</span><b>AAP 평균 약 960ml 이하 · 서비스 상단 ' + faMl(FA_GUIDE.appMax) + '</b></li>' +
-      (A.avg7.n ? '<li><span>최근 평균</span><b>3일 ' + (A.avg3.n ? faMl(A.avg3.v) : '—') + ' · 7일 ' + faMl(A.avg7.v) + ' · 14일 ' + (A.avg14.n ? faMl(A.avg14.v) : '—') + '</b></li>' : '') +
-      (A.avg7.n && A.weight ? '<li><span>몸무게당</span><b>최근 7일 ' + Math.round(A.avg7.v / A.weight.weight) + 'ml/kg</b></li>' : '') + '</ul>';
-    if (ui.faPlanEdit) body2 += '<form class="fa-plan-form" data-fa-plan><label for="fa-plan-ml">병원에서 정해 준 하루 양</label><div class="fa-plan-form__row"><input type="text" id="fa-plan-ml" name="ml" inputmode="numeric" placeholder="예: 720" value="' + (plan ? plan.ml : '') + '" autocomplete="off"><span>ml</span></div>' +
-      '<input type="text" name="note" maxlength="40" placeholder="메모 (예: 12/5 소아과)" value="' + escapeHtml(plan ? plan.note : '') + '" autocomplete="off"><div class="bt-form__actions"><button type="button" class="btn btn--small" data-action="fa-plan-cancel">취소</button><button type="submit" class="btn btn--primary btn--small">저장</button></div></form>';
-    else body2 += '<button type="button" class="link-btn fa-plan-btn" data-action="fa-plan-edit">' + (plan ? '의료진 지침 고치기' : '병원에서 하루 양을 따로 정해 줬나요? 입력하면 그 값을 먼저 써요') + '</button>';
-    html += faSec('② 체중 기반 참고량', A.sections.intake.lv, body2, A.sections.intake.msg);
-    // 3. 추이
-    var body3 = range + faBarsHtml(A) +
-      '<h4 class="fa-h4">하루 수유 횟수</h4>' + (faCountBarsHtml(A, function (d) { return d.feedN; }, 'fa-bars--cnt', '날짜별 수유 횟수') || '<p class="fa-empty">수유 기록이 없어요.</p>') +
-      '<ul class="fa-ref"><li><span>평균 간격</span><b>' + (A.gapAvg ? faGapText(A.gapAvg) : '—') + '</b></li><li><span>가장 길었던</span><b>' + (A.gapMax ? faGapText(A.gapMax.ms) + ' · ' + faMd(dayKey(A.gapMax.at)) + ' ' + timeStampOf(new Date(A.gapMax.at)) + '까지' : '—') + '</b></li><li><span>가장 짧았던</span><b>' + (A.gapMin ? faGapText(A.gapMin.ms) : '—') + '</b></li>' +
-      '<li><span>낮 · 밤</span><b>낮 ' + A.dayN + '회 · 밤(22~6시) ' + A.nightN + '회' + (A.feedDayN ? ' · 하루 밤수유 ' + blNum(A.nightN / A.feedDayN) + '회' : '') + '</b></li></ul>' +
-      '<h4 class="fa-h4">시간대별 수유 (최근 ' + A.range + '일)</h4>' + (faHoursHtml(A) || '<p class="fa-empty">수유 기록이 없어요.</p>') +
-      '<p class="fa-foot">' + FA_GUIDE.gapMaxH + '시간이 넘는 간격은 기록이 빠진 것으로 보고 간격 계산에서 뺐어요.</p>';
-    html += faSec('③ 수유량 · 간격 추이', A.sections.pattern.lv === 'watch' ? 'watch' : null, body3, A.sections.pattern.msg);
-    // 4. 배변
-    var body4 = '<div class="fa-stats fa-stats--4">' + faStat('오늘 소변', td.pee + '회', A.lastPee ? agoText(A.lastPee) : '기록 없음') + faStat('오늘 대변', td.poop + '회', A.lastPoop ? agoText(A.lastPoop) : '기록 없음') +
-      faStat('7일 평균 소변', A.pee7.n ? blNum(A.pee7.v) + '회' : '—', A.pee7.n ? A.pee7.n + '일 기준' : '') + faStat('7일 평균 대변', A.poop7.n ? blNum(A.poop7.v) + '회' : '—', '') + '</div>' + faDiaperBarsHtml(A) +
-      '<p class="fa-foot">소변·대변은 따로 세요(기저귀 교체 횟수가 아니에요). 대변 횟수는 아기마다 차이가 커서 횟수만으로 판단하지 않아요.</p>';
-    html += faSec('④ 대변 · 소변', ['ok', 'watch', 'consult', 'progress'].indexOf(A.sections.diaper.lv) !== -1 ? A.sections.diaper.lv : null, body4, A.sections.diaper.msg);
-    // 5. 성장
-    var body5 = '';
-    if (A.weight) {
-      body5 += '<div class="fa-stats fa-stats--4">' + faStat('지금', formatKg(A.weight.weight), faMd(A.weight.date)) + faStat('출생', A.birthW ? formatKg(A.birthW.weight) : '—', A.birthW ? '' : '태어난 날 기록 없음') +
-        faStat('지난 측정 대비', A.prevW ? (A.weight.weight - A.prevW.weight >= 0 ? '+' : '−') + formatNumber(Math.abs(Math.round((A.weight.weight - A.prevW.weight) * 1000))) + 'g' : '—', A.prevW ? A.prevDays + '일 · 하루 ' + (A.prevDays ? Math.round((A.weight.weight - A.prevW.weight) * 1000 / A.prevDays) + 'g' : '—') : '') +
-        faStat('최근 키', (function () { var h = latestGrowth('height'); return h ? fmtNum(h.height) + 'cm' : '—'; })(), '') + '</div>';
-      body5 += '<ul class="fa-ref">' + A.spans.filter(function (s) { return !s.dup; }).map(function (s) { return '<li><span>최근 ' + s.n + '일 안</span><b>' + (s.base ? faMd(s.base.date) + ' → ' + faMd(A.weight.date) + ' (' + s.days + '일) ' + (s.kg >= 0 ? '+' : '−') + formatNumber(Math.abs(Math.round(s.kg * 1000))) + 'g · 하루 ' + Math.round(s.kg * 1000 / s.days) + 'g' : '이 기간에 비교할 측정이 없어요') + '</b></li>'; }).join('') + '</ul>';
-      body5 += faGrowthChartHtml(A);
-    } else body5 += '<p class="fa-empty">성장 기록에 몸무게를 넣으면 체중 변화와 수유량을 함께 보여 드려요.</p>';
-    body5 += '<p class="fa-foot">몸무게는 저울·옷·수유 전후에 따라 며칠 사이 오차가 있어요. 긴 흐름으로 봐 주세요.</p>';
-    html += faSec('⑤ 성장 추이', A.sections.growth.lv === 'watch' ? 'watch' : null, body5, A.sections.growth.msg);
-    // 6. 인사이트
-    var body6 = '<ul class="fa-ins">' + A.insights.map(function (x) {
-      return '<li class="fa-ins__li fa-ins--' + (x.lv === 'info' ? 'info' : FA_LV[x.lv].c) + '"><div class="fa-ins__head"><b>' + x.title + '</b>' + (x.lv !== 'info' ? faChip(x.lv) : '') + '</div><p>' + escapeHtml(x.text) + '</p>' + (x.basis ? '<small>근거 · ' + escapeHtml(x.basis) + '</small>' : '') + '</li>';
-    }).join('') + '</ul>';
-    if (A.needs.length) body6 += '<h4 class="fa-h4">더 적어 주면 좋은 것</h4><ul class="fa-needs">' + A.needs.map(function (t) { return '<li>' + escapeHtml(t) + '</li>'; }).join('') + '</ul>';
-    body6 += '<div class="fa-safety"><b>이럴 때는 수유 분석보다 진료가 먼저예요</b><p>수유를 계속 거부할 때 · 기저귀가 평소보다 눈에 띄게 덜 젖을 때 · 구토를 반복할 때 · 심하게 처지거나 잘 깨지 않을 때 · 생후 3개월 미만 아기에게 열이 날 때</p></div>';
-    html += faSec('⑥ 맞춤 인사이트', null, body6);
-    // 출처
-    html += '<details class="card fa-src"><summary>기준과 출처 · 참고용 안내</summary><p>이 화면은 가족이 적은 기록으로 계산한 <b>참고용</b> 정보예요. 진단이나 처방이 아니며, 의료진이 따로 정해 준 수유 지침이 있으면 그것을 따르세요. 상태 표시(참고 범위 내 ±' + Math.round(FA_GUIDE.band * 100) + '% 등)는 서비스 표시 기준이에요.</p><ul>' +
-      FA_GUIDE.sources.map(function (s) { return '<li><b>' + escapeHtml(s.org) + '</b> — ' + (s.url ? '<a href="' + s.url + '" target="_blank" rel="noopener">' + escapeHtml(s.title) + '</a>' : escapeHtml(s.title)) + ' <small>(' + escapeHtml(s.date) + ')</small><br><span class="mut">' + escapeHtml(s.used) + '</span></li>'; }).join('') +
-      '</ul><p class="mut">기준 버전 ' + FA_GUIDE.version + ' · 하루는 이 기기의 시간대(한국 KST) 0시~24시 · 유축 모유는 아직 따로 기록하지 않아요.</p></details>';
-    $('#feeding-body').innerHTML = html;
-  }
-  // 포털·이도로그 홈 요약에 쓰는 한 줄
-  function faBrief() {
-    if (!state.babyLog.length && !state.growth.length) return null;
-    var A = faAnalyze(Date.now());
-    return { A: A, today: A.td.ml, ref: A.ref ? A.ref.lo : 0, pct: A.ref && A.td.ml ? Math.round(A.td.ml / A.ref.lo * 100) : null };
-  }
   function faPortalLabelHtml(label, icon) {
     return '<small>' + svgIcon(icon, 16) + ' ' + label + '</small>';
   }
@@ -7860,10 +7705,9 @@ datesSorted().forEach(function (d) {
   }
   function faPortalCardHtml() {
     if (!state.birthDate) return '';
-    var b = faBrief();
-    if (!b) return '';
-    var A = b.A;
-    return '<button type="button" class="fa-pcard" data-action="open-feeding" aria-label="수유 분석 열기" aria-describedby="portal-feeding-summary">' +
+    if (!state.babyLog.length && !state.growth.length) return '';
+    var A = faAnalyze(Date.now());
+    return '<button type="button" class="fa-pcard" data-action="go-babylog" aria-label="이도의 현황 · 육아일지 열기" aria-describedby="portal-feeding-summary">' +
       '<span class="fa-pcard__head"><b><span aria-hidden="true">👶🏻</span> 이도의 현황</b>' + faChip(A.level) + '</span>' +
       '<span class="fa-pcard__grid" id="portal-feeding-summary">' +
       '<span>' + faPortalLabelHtml('현 수유량', 'bottle') + '<b>' + (A.td.formulaN ? faMl(A.td.ml) : '—') + '</b></span>' +
@@ -7871,16 +7715,6 @@ datesSorted().forEach(function (d) {
       faPortalTimeHtml('마지막 대소변 시간', A.lastDiaperT, 'diaperTime') +
       '</span></button>';
   }
-  function saveFeedPlan(form) {
-    var raw = String(form.elements.ml.value || '').replace(/[^\d]/g, ''), ml = parseInt(raw, 10);
-    if (!raw) { state.feedPlan = null; ui.faPlanEdit = false; commit(); return; }
-    if (!(ml >= 30 && ml <= 3000)) { showToast('하루 양을 ml로 적어 주세요 (30~3000).'); return; }
-    var before = state.feedPlan;
-    state.feedPlan = { ml: ml, note: String(form.elements.note.value || '').trim().slice(0, 40), at: Date.now(), by: myName() };
-    ui.faPlanEdit = false; commit(); act('baby', '수유 지침 ' + ml + 'ml');
-    showToast('의료진 지침 ' + ml + 'ml를 하루 참고량으로 써요.', function () { state.feedPlan = before; commit(); });
-  }
-
   /* ---------- 육아 일지 ---------- */
   function blKind(e) { return BL_KINDS[e.kind] || BL_KINDS.memo; }
   function lastOf(kind) { var best = null; state.babyLog.forEach(function (e) { if (e.kind === kind && e.t <= Date.now() + 60000 && (!best || e.t > best.t)) best = e; }); return best; }
@@ -7953,7 +7787,7 @@ datesSorted().forEach(function (d) {
     var view = $('#view-babylog'); if (!view || ui.view !== 'babylog') return;
     var sp = sleepPairs();
     var lf = lastFeed();
-    var hero = '<div class="bl-hero"><div><p class="mut">마지막 수유 <button type="button" class="linkish bl-fa-link" data-action="open-feeding">수유 분석 ›</button></p><b>' + (lf ? agoText(lf.t) : '아직 기록이 없어요') + '</b>' +
+    var hero = '<div class="bl-hero"><div><p class="mut">마지막 수유</p><b>' + (lf ? agoText(lf.t) : '아직 기록이 없어요') + '</b>' +
       (sp.sleeping ? '<p class="bl-sleeping">' + svgIcon('moon', 15) + ' ' + durText(Date.now() - sp.sleeping.t) + '째 자는 중</p>' : '') + '</div>' +
       (lf ? '<span class="bchip bl-chip c-' + blKind(lf).chip + '">' + svgIcon(blKind(lf).icon, 14) + blKind(lf).label + ' ' + timeStampOf(new Date(lf.t)) + (lf.detail ? ' · ' + escapeHtml(blDetail(lf)) : '') + '</span>' : '') + '</div>';
     var tab = ui.blTab === 'pattern' ? 'pattern' : 'log';
@@ -8985,7 +8819,7 @@ datesSorted().forEach(function (d) {
     if (el.readOnly || el.disabled) return false; // readonly share-link etc. must not block sync
     if (el.type === 'checkbox' || el.type === 'radio' || el.type === 'file' || el.type === 'button') return false;
     // Only editable fields inside an item/note/highlights editor should defer a remote update.
-    return !!el.closest('.item--edit, .subs-manager, .is-qty-editing, .note-form, #highlights-form, #add-category-form, .pick-form, .date-form, .name-form, .support-form, .bt-form, .gr-form, .bl-form, .bl-birth, .vx-form, .sp-spend, .care-form, .memo-detail, .note__comments, .rx-comments, #view-settings, #ledger-form, .ledger-budget-form, .lc-editor, .lg-imp, .lg-search, .rec-form, .cb-form, .cb-add-form, #goal-form, .yun-edit, .yun-ing-add, .yun-shop-add, .yun-free, .yun-stores-form, #yun-menu-form, .lm-form, .lm-iform, .fa-plan-form');
+    return !!el.closest('.item--edit, .subs-manager, .is-qty-editing, .note-form, #highlights-form, #add-category-form, .pick-form, .date-form, .name-form, .support-form, .bt-form, .gr-form, .bl-form, .bl-birth, .vx-form, .sp-spend, .care-form, .memo-detail, .note__comments, .rx-comments, #view-settings, #ledger-form, .ledger-budget-form, .lc-editor, .lg-imp, .lg-search, .rec-form, .cb-form, .cb-add-form, #goal-form, .yun-edit, .yun-ing-add, .yun-shop-add, .yun-free, .yun-stores-form, #yun-menu-form, .lm-form, .lm-iform');
   }
 
   var migrationsQueued = false;
@@ -9109,7 +8943,7 @@ datesSorted().forEach(function (d) {
 
   function bindShareEvents() {
     document.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-action="open-share"], [data-action="open-settings"], [data-action="open-supports"], [data-action="go-home"], [data-action="go-portal"], [data-action="go-ledger"], [data-action="go-calendar"], [data-action="go-yun"], [data-action="space-back"], [data-action="open-feeding"]');
+      var t = e.target.closest('[data-action="open-share"], [data-action="open-settings"], [data-action="open-supports"], [data-action="go-home"], [data-action="go-portal"], [data-action="go-ledger"], [data-action="go-calendar"], [data-action="go-yun"], [data-action="space-back"], [data-action="go-babylog"]');
       if (!t) return;
       closeMenu();
       var a = t.dataset.action;
@@ -9121,7 +8955,11 @@ datesSorted().forEach(function (d) {
       else if (a === 'go-ledger') setView('ledger');
       else if (a === 'go-calendar') { var gd = /^\d{4}-\d{2}-\d{2}$/.test(t.dataset.date || '') ? t.dataset.date : ''; ui.calMonth = gd ? gd.slice(0, 7) : ''; ui.calSel = gd; setView('calendar'); }
       else if (a === 'go-yun') { ui.yunDay = ''; setView('yun'); }
-      else if (a === 'open-feeding') setView('feeding');
+      else if (a === 'go-babylog') {
+        ui.blTab = 'log';
+        setView('babylog');
+        $('#babylog-title').focus({ preventScroll: true });
+      }
       else if (a === 'space-back') setView(ui.view === 'settings' && (ui.settingsFrom === 'ledger' || ui.settingsFrom === 'calendar') ? ui.settingsFrom : 'portal');
     });
     $('#share-panel').addEventListener('click', function (e) {
@@ -9883,21 +9721,6 @@ datesSorted().forEach(function (d) {
       vxView.addEventListener('submit', function (e) { var f = e.target.closest('form[data-vx-form]'); if (!f) return; e.preventDefault(); saveVxSheet(f); });
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && (ui.vxSheet || ui.vxInfo)) { e.preventDefault(); closeVxSheet(); } });
     }
-    // 수유 분석
-    var faView = $('#view-feeding');
-    if (faView) {
-      faView.addEventListener('click', function (e) {
-        var b = e.target.closest('button[data-action]'); if (!b) return;
-        switch (b.dataset.action) {
-          case 'fa-range': ui.faRange = parseInt(b.dataset.n, 10) || 7; renderFeeding(); var rb = faView.querySelector('[data-action="fa-range"][data-n="' + ui.faRange + '"]'); if (rb) rb.focus({ preventScroll: true }); break;
-          case 'fa-plan-edit': ui.faPlanEdit = true; renderFeeding(); var pi = $('#fa-plan-ml'); if (pi) pi.focus(); break;
-          case 'fa-plan-cancel': ui.faPlanEdit = false; renderFeeding(); break;
-          case 'fa-plan-clear': { var was = state.feedPlan; state.feedPlan = null; commit(); showToast('의료진 지침을 지웠어요. 다시 몸무게로 계산해요.', function () { state.feedPlan = was; commit(); }); break; }
-        }
-      });
-      faView.addEventListener('submit', function (e) { var f = e.target.closest('form[data-fa-plan]'); if (!f) return; e.preventDefault(); saveFeedPlan(f); });
-      setInterval(function () { if (ui.view === 'feeding' && !isTyping() && document.visibilityState === 'visible') renderFeeding(); }, 60000);
-    }
     // 성장 기록
     var grView = $('#view-growth');
     if (grView) {
@@ -10656,7 +10479,8 @@ datesSorted().forEach(function (d) {
     // 앱을 새로 열면 포털에서 시작하고, 같은 탭에서 새로고침하면 보던 화면을 이어서 보여준다
     var sessionView = null;
     try { sessionView = window.sessionStorage.getItem(SESSION_VIEW_KEY); } catch (e) { /* ignore */ }
-    ui.view = VIEWS.indexOf(sessionView) !== -1 ? shownView(sessionView) : 'portal';
+    sessionView = shownView(sessionView);
+    ui.view = VIEWS.indexOf(sessionView) !== -1 ? sessionView : 'portal';
     if (ui.view === 'settings') ui.settingsFrom = 'portal';
     // 알림에서 연 주소(?open=report): 가계부 › 리포트 › 지난달
     if (/[?&]open=report(&|$)/.test(window.location.search)) {
@@ -10688,7 +10512,8 @@ datesSorted().forEach(function (d) {
       if (calOpenState) { calClose(true); return; }
       if (suOpenState) { suClose(true); return; }
       if (yunModalState) { yunClose(true); return; }
-      var v = e.state && VIEWS.indexOf(e.state.view) !== -1 ? e.state.view : 'portal';
+      var v = e.state && shownView(e.state.view);
+      if (VIEWS.indexOf(v) === -1) v = 'portal';
       setView(v, v === 'settings' ? ui.settingsFrom : undefined, true);
     });
     // 앱을 켜 둔 채 날짜가 바뀌면(밤새 백그라운드) 다시 열 때 디데이를 새로 계산한다
