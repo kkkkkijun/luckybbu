@@ -55,7 +55,7 @@ def checks(page):
     page.locator('[data-space=mamibag]').click()
     page.locator('[data-action=mb-open][data-target=babylog]').click()
     page.locator('[data-tab=pattern]').click()
-    average = page.locator('.blp-stat').filter(has_text='일 평균 수유 간격')
+    average = page.locator('.blp-stat').filter(has_text='평균 수유 텀')
     assert '4시간' in average.inner_text()
     page.locator('[data-range=week]').click()
     page.locator('[data-metric=interval]').click()
