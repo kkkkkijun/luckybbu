@@ -52,7 +52,14 @@ def checks(page):
         assert boxes[0]['x'] < boxes[1]['x'] < boxes[2]['x']
         assert card.evaluate('node => node.scrollWidth <= node.clientWidth')
     page.set_viewport_size({'width': 390, 'height': 844})
+    page.get_by_role('button', name='이도의 현황 · 육아일지 열기').click()
+    assert page.locator('#view-babylog').is_visible()
+    assert page.locator('#babylog-title').evaluate('node => node === document.activeElement')
+    assert page.locator('#view-feeding, [data-action=open-feeding]').count() == 0
+    page.go_back()
+    assert page.locator('#view-portal').is_visible()
     page.locator('[data-space=mamibag]').click()
+    assert page.locator('[data-target=feeding]').count() == 0
     page.locator('[data-action=mb-open][data-target=babylog]').click()
     page.locator('[data-tab=pattern]').click()
     average = page.locator('.blp-stat').filter(has_text='평균 수유 텀')
