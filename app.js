@@ -8093,7 +8093,7 @@ datesSorted().forEach(function (d) {
     var feedSub = [['breast', '모유'], ['formula', '분유'], ['solid', '이유식']].filter(function (o) { return tot[o[0]]; }).map(function (o) { return o[1] + ' ' + avg(o[0]); }).join(' · ');
     var stats = '<p class="blp-cap">' + (n === 1 ? '이날 합계' : '하루 평균' + (used ? ' <span class="mut">(기록한 ' + used + '일 기준)</span>' : '')) + '</p><div class="blp-stats">' +
       stat('rose', 'breast', '수유', avg('feed') + '회', feedSub) +
-      stat('rose', 'bottle', '일 평균 수유 간격', intervalDays ? durText(dailyIntervalSum / intervalDays) : '—',
+      stat('rose', 'bottle', '평균 수유 텀', intervalDays ? durText(dailyIntervalSum / intervalDays) : '—',
         intervalDays ? (n === 1 ? '모유·분유 기준' : '간격을 확인한 ' + intervalDays + '일 기준') : '비교할 수유 기록 없음') +
       stat('peach', 'bottle', '분유량', avg('ml') ? Math.round(tot.ml / div) + 'ml' : '-', '') +
       stat('lav', 'moon', '수면', tot.sleepMs ? blHours(tot.sleepMs / div) : '-', '') +
