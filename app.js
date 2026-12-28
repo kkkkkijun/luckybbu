@@ -972,7 +972,7 @@
 
   /* ---------- state ---------- */
   var state;
-  var ui = { filter: 'all', editMode: false, pendingUndo: null, undoTimer: null, collapsed: {}, noteForm: null, qtyEdit: null, highlightEdit: false, activeCategory: null, highlightsCollapsed: false, itemEdit: null, view: 'checklist', picksEdit: null, picksActive: 'gpt', dateEdit: null, nameEdit: null, search: '', searchOpen: false, stripOpen: false, onboardingDismissed: false, deviceName: '', autoName: '', toastRemote: true, activity: [], supportEdit: null, memoFocus: null, templateCleared: false, bulkOpen: null, doneTab: {}, tagFilter: {}, tagsMigrated: false, subTab: {}, subsMigrated: false, showSubLabel: false, recordTab: 'notes', planTab: 'picks', addSub: {}, addSubPick: {}, memoOpen: null, memoEdit: false, memoDraft: '', commentDraft: '', tableSel: null, noteComments: {}, noteCommentDraft: {}, noteOpen: null, noteDraft: null, pendingDraft: null, detailFrom: null, archiveTab: 'fav', rxOpen: {}, rxDraft: {}, ledgerMonth: '', ledgerForm: null, ledgerType: 'out', budgetEdit: false, settingsFrom: 'mamibag', portalSeeded: false, weekSeeded: false, hospSeeded: false, supportModal: null, supportPanel: 'overview', supportQuery: '', supportFilter: 'all', supportShowAll: false, supportsSeeded: false, birthSeeded: false, birthEdit: false, birthFilter: 'all', birthHideCsec: false, birthExpand: {}, birthForm: null, grForm: null, blEdit: null, logDay: '', blTab: 'log', blRange: 'day', blMetric: 'feed', blSelect: false, blSel: {}, blMonth: '', vxSheet: null, vxInfo: null, vxPastOpen: false, spSpendOpen: {}, spSpendTag: '', spSpendMore: {}, spTagEdit: false, spDraft: {}, careSeeded: false, bdTab: 'todo', careExpand: {}, careAdd: null, careDateEdit: false, showRoles: true, yunTab: 'menu', yunDay: '', yunPick: '', yunIngEdit: null, yunItemEdit: null, yunStore: '', yunShopBy: 'menu', yunOpen: {}, yunStoresEdit: false, yunMenuForm: null, yunDraft: null };
+  var ui = { filter: 'all', editMode: false, pendingUndo: null, undoTimer: null, collapsed: {}, noteForm: null, qtyEdit: null, highlightEdit: false, activeCategory: null, highlightsCollapsed: false, itemEdit: null, view: 'checklist', picksEdit: null, picksActive: 'gpt', dateEdit: null, nameEdit: null, search: '', searchOpen: false, stripOpen: false, onboardingDismissed: false, deviceName: '', autoName: '', toastRemote: true, activity: [], supportEdit: null, memoFocus: null, templateCleared: false, bulkOpen: null, doneTab: {}, tagFilter: {}, tagsMigrated: false, subTab: {}, subsMigrated: false, showSubLabel: false, recordTab: 'notes', planTab: 'picks', addSub: {}, addSubPick: {}, memoOpen: null, memoEdit: false, memoDraft: '', commentDraft: '', tableSel: null, noteComments: {}, noteCommentDraft: {}, noteOpen: null, noteDraft: null, pendingDraft: null, detailFrom: null, archiveTab: 'fav', rxOpen: {}, rxDraft: {}, ledgerMonth: '', ledgerForm: null, ledgerType: 'out', budgetEdit: false, settingsFrom: 'mamibag', portalSeeded: false, weekSeeded: false, hospSeeded: false, supportModal: null, supportPanel: 'overview', supportQuery: '', supportFilter: 'all', supportShowAll: false, supportsSeeded: false, birthSeeded: false, birthEdit: false, birthFilter: 'all', birthHideCsec: false, birthExpand: {}, birthForm: null, grForm: null, blEdit: null, logDay: '', blTab: 'log', blRange: 'day', blMetric: 'feed', blSelect: false, blSel: {}, blMonth: '', vxSheet: null, vxInfo: null, vxPastOpen: false, spSpendOpen: {}, spSpendEdit: null, spSpendTag: '', spSpendMore: {}, spTagEdit: false, spDraft: {}, careSeeded: false, bdTab: 'todo', careExpand: {}, careAdd: null, careDateEdit: false, showRoles: true, yunTab: 'menu', yunDay: '', yunPick: '', yunIngEdit: null, yunItemEdit: null, yunStore: '', yunShopBy: 'menu', yunOpen: {}, yunStoresEdit: false, yunMenuForm: null, yunDraft: null };
 
   // Active tab (narrow screens): falls back to the first category when the saved one is gone.
   function activeCategoryId() {
@@ -1244,7 +1244,7 @@
     if (ui.view === 'memos' && ui.memoOpen) closeMemo();
     if (ui.view === 'notes' && ui.noteOpen && view !== 'notes') closeNote();
     if (view !== 'notes' && view !== 'memos') ui.detailFrom = null;
-    if (ui.view === 'supports' && ui.supportModal) { ui.supportModal = null; document.body.classList.remove('has-modal'); }
+    if (ui.view === 'supports' && ui.supportModal) { ui.supportModal = null; ui.spSpendEdit = null; document.body.classList.remove('has-modal'); }
     if (ui.view === 'birthday') { ui.birthEdit = false; ui.birthForm = null; }
     if (ui.view === 'growth') ui.grForm = null;
     if (ui.view === 'babylog') { ui.blEdit = null; ui.blSelect = false; ui.blSel = {}; closeBlGuide(); }
@@ -5532,37 +5532,61 @@ datesSorted().forEach(function (d) {
         var ledgerUse = e.supportId === sp.id;
         var tag = ledgerUse ? '가계부' : e.tag;
         return '<li><span class="sp-spend__d">' + mdText(e.date) + '</span><span class="sp-spend__t">' + (tag ? '<em>' + escapeHtml(tag) + '</em>' : '') + escapeHtml(e.text || (ledgerUse ? e.cat : '')) + (e.who ? '<small>' + escapeHtml(e.who) + '</small>' : '') + '</span><span class="sp-spend__m">−' + formatNumber(e.amount) + '</span>' +
-          (ledgerUse ? '' : '<button type="button" class="sp-spend__x" data-action="sp-spend-del" data-sid="' + escapeHtml(e.id) + '" aria-label="이 사용 내역 지우기">×</button>') + '</li>';
+          (ledgerUse ? '' : '<span class="sp-spend__tools"><button type="button" class="sp-spend__edit" data-action="sp-spend-edit" data-sid="' + escapeHtml(e.id) +
+            '" data-focus-key="sp-spend-edit:' + escapeHtml(e.id) + '" aria-label="이 사용 내역 수정">수정</button><button type="button" class="sp-spend__x" data-action="sp-spend-del" data-sid="' +
+            escapeHtml(e.id) + '" aria-label="이 사용 내역 지우기">×</button></span>') + '</li>';
       }).join('') + (list.length > 4 && !more ? '<li class="sp-spend__more"><button type="button" data-action="sp-spend-more">이전 ' + (list.length - 4) + '건 더 보기 ▾</button></li>' : '') + '</ul>';
     } else h += '<p class="sp-spend__empty">아직 쓴 기록이 없어요. 아래에 쓴 곳과 금액을 적어 주세요.</p>';
-    var tags = spendTags(), dr = ui.spDraft[sp.id] || {};
-    h += '<form class="sp-spend__form" data-spend-form>' +
+    var edit = ui.spSpendEdit, tags = spendTags(), dr = edit || ui.spDraft[sp.id] || {};
+    if (edit && edit.tag && tags.indexOf(edit.tag) === -1) tags = tags.concat(edit.tag);
+    h += '<form class="sp-spend__form" data-spend-form' + (edit ? ' data-edit-id="' + escapeHtml(edit.id) + '"' : '') + '>' +
+      (edit ? '<b>사용 내역 수정</b>' : '') +
       '<div class="sp-spend__row"><input type="date" name="date" value="' + escapeHtml(dr.date || todayStamp()) + '" max="' + todayStamp() + '" aria-label="쓴 날">' +
       '<input type="text" name="text" maxlength="40" placeholder="어디에 썼나요" data-focus-key="sp-text:' + id + '" value="' + escapeHtml(dr.text || '') + '" autocomplete="off" aria-label="쓴 곳">' +
       '<input type="text" name="amount" inputmode="numeric" data-price-input placeholder="금액(원)" data-focus-key="sp-amt:' + id + '" value="' + escapeHtml(dr.amount || '') + '" autocomplete="off" aria-label="금액"></div>' +
       '<div class="sp-tags" role="group" aria-label="사용처 태그">' + tags.map(function (t) {
-        var on = ui.spSpendTag === t;
-        return '<span class="sp-tag' + (on ? ' is-on' : '') + '"><button type="button" data-action="sp-tag" data-tag="' + escapeHtml(t) + '" aria-pressed="' + on + '">' + escapeHtml(t) + '</button>' + (ui.spTagEdit ? '<button type="button" class="sp-tag__x" data-action="sp-tag-del" data-tag="' + escapeHtml(t) + '" aria-label="' + escapeHtml(t) + ' 태그 지우기">×</button>' : '') + '</span>';
+        var on = (edit ? edit.tag : ui.spSpendTag) === t;
+        return '<span class="sp-tag' + (on ? ' is-on' : '') + '"><button type="button" data-action="sp-tag" data-tag="' + escapeHtml(t) + '" aria-pressed="' + on + '">' + escapeHtml(t) + '</button>' + (!edit && ui.spTagEdit ? '<button type="button" class="sp-tag__x" data-action="sp-tag-del" data-tag="' + escapeHtml(t) + '" aria-label="' + escapeHtml(t) + ' 태그 지우기">×</button>' : '') + '</span>';
       }).join('') +
       '<button type="button" class="sp-tag sp-tag--add" data-action="sp-tag-add">＋ 태그</button>' +
-      '<button type="button" class="sp-tag sp-tag--edit" data-action="sp-tag-edit" aria-pressed="' + ui.spTagEdit + '">' + (ui.spTagEdit ? '완료' : '편집') + '</button></div>' +
-      '<button type="submit" class="btn btn--primary sp-spend__add">+ 사용 추가</button></form>';
+      (edit ? '' : '<button type="button" class="sp-tag sp-tag--edit" data-action="sp-tag-edit" aria-pressed="' + ui.spTagEdit + '">' + (ui.spTagEdit ? '완료' : '편집') + '</button>') + '</div>' +
+      (edit ? '<div class="sp-spend__actions"><button type="submit" class="btn btn--primary">변경 저장</button><button type="button" class="btn" data-action="sp-spend-cancel">취소</button></div>' :
+        '<button type="submit" class="btn btn--primary sp-spend__add">+ 사용 추가</button>') + '</form>';
     h += '<label class="sp-useby">⏰ 사용 기한 <input type="date" name="spUseBy" value="' + escapeHtml(sp.useBy || '') + '" aria-label="사용 기한">' + (sp.useBy ? '<span>' + (daysFromToday(sp.useBy) >= 0 ? 'D-' + daysFromToday(sp.useBy) : '지남') + '</span>' : '<span class="mut">있으면 적어 두세요</span>') + '</label>';
     return h + '</section>';
   }
-  function addSpend(sp, form) {
-    var amt = parseInt(String(form.elements.amount.value || '').replace(/[^\d]/g, ''), 10);
-    if (!(amt > 0)) { showToast('쓴 금액을 적어 주세요.'); form.elements.amount.focus(); return; }
-    var date = form.elements.date.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) date = todayStamp();
-    var text = String(form.elements.text.value || '').trim().slice(0, 40), tag = ui.spSpendTag || '';
+  function focusSpendEdit(id) {
+    var button = document.querySelector('[data-focus-key="sp-spend-edit:' + cssEsc(id) + '"]');
+    var target = button || $('#support-modal [data-spend-form] [name="text"]') || $('#support-modal [data-action="modal-close"]');
+    if (target) target.focus();
+  }
+  function saveSpend(sp, form) {
+    var amount = parsePrice(form.elements.amount.value);
+    if (!amount.ok || !amount.value) { showToast('쓴 금액을 적어 주세요.'); form.elements.amount.focus(); return; }
+    var edit = ui.spSpendEdit, editId = form.dataset.editId;
+    var date = form.elements.date.value || (!editId ? todayStamp() : '');
+    if (!date || date > todayStamp()) { showToast('쓴 날짜를 확인해 주세요.'); form.elements.date.focus(); return; }
+    var tag = edit ? edit.tag : ui.spSpendTag, text = form.elements.text.value.trim().slice(0, 40);
     if (!text && !tag) { showToast('어디에 썼는지 적거나 태그를 골라 주세요.'); form.elements.text.focus(); return; }
-    sp.spends = (sp.spends || []).concat([{ id: uid(), date: date, tag: tag, text: text, amount: amt, who: myName() }])
-      .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
-    ui.spSpendTag = ''; delete ui.spSpendOpen[sp.id]; delete ui.spDraft[sp.id];
-    commit(); act('support', '‘' + sp.title + '’ 사용 ' + formatNumber(amt) + '원' + (tag ? ' · ' + tag : '') + (text ? ' · ' + text : ''));
-    var left = spReceived(sp) - spSpent(sp);
-    showToast('사용 ' + formatNumber(amt) + '원 기록 · 남은 돈 ' + formatNumber(left) + '원');
-    var f = document.querySelector('[data-focus-key="sp-text:' + sp.id + '"]'); if (f) f.focus();
+    var spends = sp.spends || [];
+    if (editId) {
+      var entry = spends.find(function (e) { return e.id === editId; });
+      ui.spSpendEdit = null;
+      if (!entry) { renderSupports(); showToast('이 사용 내역은 이미 삭제됐어요.'); focusSpendEdit(editId); return; }
+      Object.assign(entry, { date: date, tag: tag, text: text, amount: amount.value });
+    } else {
+      sp.spends = spends.concat([{ id: uid(), date: date, tag: tag, text: text, amount: amount.value, who: myName() }]);
+      ui.spSpendTag = ''; delete ui.spSpendOpen[sp.id]; delete ui.spDraft[sp.id];
+    }
+    sp.spends.sort(function (a, b) { return b.date.localeCompare(a.date); });
+    commit();
+    act('support', '‘' + sp.title + '’ 사용 ' + (editId ? '수정 ' : '') + formatWon(amount.value) + (tag ? ' · ' + tag : '') + (text ? ' · ' + text : ''));
+    showToast((editId ? '사용 내역을 수정했어요.' : '사용 ' + formatWon(amount.value) + ' 기록') + ' · 남은 돈 ' + formatWon(spReceived(sp) - spSpent(sp)));
+    if (editId) focusSpendEdit(editId);
+    else {
+      var input = $('#support-modal [data-spend-form] [name="text"]');
+      if (input) input.focus();
+    }
   }
   function balanceCardHtml(b) {
     if (!b.items.length) return '<div class="sp-next"><b>받은 지원금 잔액</b><small>아직 기록된 잔액이 없어요.</small></div>';
@@ -5613,13 +5637,13 @@ datesSorted().forEach(function (d) {
   }
   function openSupportModal(id) {
     if (!findSupport(id)) return;
-    ui.supportModal = id; ui.supportEdit = null; ui.spSpendTag = ''; ui.spTagEdit = false;
+    ui.supportModal = id; ui.supportEdit = null; ui.spSpendEdit = null; ui.spSpendTag = ''; ui.spTagEdit = false;
     renderSupports();
     var c = document.querySelector('[data-focus-key="sp-modal-close"]'); if (c) c.focus();
   }
   function closeSupportModal() {
     var was = ui.supportModal;
-    ui.supportModal = null; ui.spSpendTag = ''; ui.spTagEdit = false; if (ui.supportEdit && ui.supportEdit !== 'new') ui.supportEdit = null;
+    ui.supportModal = null; ui.spSpendEdit = null; ui.spSpendTag = ''; ui.spTagEdit = false; if (ui.supportEdit && ui.supportEdit !== 'new') ui.supportEdit = null;
     renderSupports();
     var prefix = ui.supportPanel === 'overview' ? 'sp-due:' : 'sp-head:';
     var back = was ? document.querySelector('[data-focus-key="' + cssEsc(prefix + was) + '"]') : null;
@@ -10025,13 +10049,22 @@ datesSorted().forEach(function (d) {
           case 'delete-support': deleteSupport(sid); break;
           case 'sp-spend-open': ui.spSpendOpen[sid] = true; renderSupports(); { var t0 = document.querySelector('[data-focus-key="sp-text:' + sid + '"]'); if (t0) t0.focus(); } break;
           case 'sp-spend-more': ui.spSpendMore[sid] = true; renderSupports(); break;
-          case 'sp-tag': ui.spSpendTag = ui.spSpendTag === btn.dataset.tag ? '' : btn.dataset.tag; renderSupports(); break;
+          case 'sp-tag': {
+            var edit = ui.spSpendEdit, tag = btn.dataset.tag;
+            if (edit) edit.tag = edit.tag === tag ? '' : tag;
+            else ui.spSpendTag = ui.spSpendTag === tag ? '' : tag;
+            renderSupports();
+            break;
+          }
           case 'sp-tag-edit': ui.spTagEdit = !ui.spTagEdit; renderSupports(); break;
           case 'sp-tag-add': {
             var nt = window.prompt('추가할 사용처 태그 (예: 산후조리원, 유모차, 기저귀)', ''); if (nt === null) break;
             nt = nt.trim().slice(0, 12); if (!nt) break;
-            var cur = spendTags().slice(); if (cur.indexOf(nt) !== -1) { ui.spSpendTag = nt; renderSupports(); break; }
-            state.spendTags = cur.concat([nt]); ui.spSpendTag = nt; commit(); act('support', '사용처 태그 추가: ' + nt); break;
+            var cur = spendTags();
+            if (ui.spSpendEdit) ui.spSpendEdit.tag = nt;
+            else ui.spSpendTag = nt;
+            if (cur.indexOf(nt) !== -1) { renderSupports(); break; }
+            state.spendTags = cur.concat([nt]); commit(); act('support', '사용처 태그 추가: ' + nt); break;
           }
           case 'sp-tag-del': {
             var dt = btn.dataset.tag, before = spendTags().slice();
@@ -10040,11 +10073,27 @@ datesSorted().forEach(function (d) {
             commit(); showToast('‘' + dt + '’ 태그를 지웠어요. 이미 적은 내역의 태그는 그대로예요.', function () { state.spendTags = before; commit(); });
             break;
           }
+          case 'sp-spend-edit': {
+            var support = findSupport(sid), spend = support && (support.spends || []).find(function (e) { return e.id === btn.dataset.sid; });
+            if (!spend || (ui.spSpendEdit && ui.spSpendEdit.id === spend.id)) break;
+            ui.spSpendEdit = { id: spend.id, date: spend.date, text: spend.text, amount: formatNumber(spend.amount), tag: spend.tag || '' };
+            renderSupports();
+            $('#support-modal [data-spend-form] [name="text"]').focus();
+            break;
+          }
+          case 'sp-spend-cancel': {
+            var editId = ui.spSpendEdit.id;
+            ui.spSpendEdit = null;
+            renderSupports();
+            focusSpendEdit(editId);
+            break;
+          }
           case 'sp-spend-del': {
             var spx = findSupport(sid); if (!spx) break;
             var eid = btn.dataset.sid, gone = null;
             spx.spends = (spx.spends || []).filter(function (e) { if (e.id === eid) { gone = e; return false; } return true; });
             if (!gone) break;
+            if (ui.spSpendEdit && ui.spSpendEdit.id === eid) ui.spSpendEdit = null;
             commit(); showToast('사용 ' + formatNumber(gone.amount) + '원 기록을 지웠어요.', function () { spx.spends = (spx.spends || []).concat([gone]).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; }); commit(); showToast('되돌렸어요.'); });
             break;
           }
@@ -10052,7 +10101,7 @@ datesSorted().forEach(function (d) {
       });
       supView.addEventListener('submit', function (e) {
         var sf = e.target.closest('form[data-spend-form]');
-        if (sf) { e.preventDefault(); var ssp = findSupport(sf.closest('[data-support-id]').dataset.supportId); if (ssp) addSpend(ssp, sf); return; }
+        if (sf) { e.preventDefault(); var ssp = findSupport(sf.closest('[data-support-id]').dataset.supportId); if (ssp) saveSpend(ssp, sf); return; }
         var form = e.target.closest('form[data-support-form]'); if (!form) return;
         e.preventDefault(); submitSupportForm(form);
       });
@@ -10077,7 +10126,12 @@ datesSorted().forEach(function (d) {
         }
         if (e.target.hasAttribute('data-price-input') && !e.isComposing) formatPriceInput(e.target);
         var dfm = e.target.closest('form[data-spend-form]');
-        if (dfm) { var dsid = dfm.closest('[data-support-id]').dataset.supportId; ui.spDraft[dsid] = { date: dfm.elements.date.value, text: dfm.elements.text.value, amount: dfm.elements.amount.value }; return; }
+        if (dfm) {
+          var values = { date: dfm.elements.date.value, text: dfm.elements.text.value, amount: dfm.elements.amount.value };
+          if (dfm.dataset.editId && ui.spSpendEdit) Object.assign(ui.spSpendEdit, values);
+          else ui.spDraft[dfm.closest('[data-support-id]').dataset.supportId] = values;
+          return;
+        }
         if (e.target.hasAttribute('data-price-input')) return;
         if (e.target.name === 'amountWon') { var d = e.target.value.replace(/[^\d]/g, '').slice(0, 11); e.target.value = d ? formatNumber(d) : ''; }
       });

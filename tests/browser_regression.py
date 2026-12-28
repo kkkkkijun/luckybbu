@@ -155,8 +155,30 @@ def checks(page):
     voucher.locator('[data-action=open-support]').click()
     linked = other.locator('.sp-spend__list li').filter(has_text='기저귀 구매')
     assert '가계부' in linked.inner_text() and '30,000' in linked.inner_text()
-    assert linked.locator('[data-action=sp-spend-del]').count() == 0
+    assert linked.locator('[data-action=sp-spend-del], [data-action=sp-spend-edit]').count() == 0
     assert other.get_by_role('button', name='+ 사용 추가', exact=True).is_visible()
+    manual = other.locator('.sp-spend__list li').filter(has_text='기존 직접 기록')
+    form = other.locator('[data-spend-form]')
+    form.get_by_label('쓴 곳').fill('새 사용 내역 초안')
+    manual.get_by_role('button', name='이 사용 내역 수정').click()
+    assert form.get_by_label('쓴 곳').input_value() == '기존 직접 기록'
+    assert form.get_by_label('쓴 날').input_value() == '2026-12-19'
+    assert form.get_by_label('금액', exact=True).input_value() == '20,000'
+    form.get_by_label('금액', exact=True).fill('99999')
+    form.get_by_role('button', name='취소', exact=True).click()
+    assert form.get_by_label('쓴 곳').input_value() == '새 사용 내역 초안'
+    assert '20,000' in manual.inner_text()
+    manual.get_by_role('button', name='이 사용 내역 수정').click()
+    form.get_by_label('쓴 곳').fill('수정한 직접 기록')
+    form.get_by_label('쓴 날').fill('2026-12-18')
+    form.get_by_label('금액', exact=True).fill('24000')
+    form.get_by_role('button', name='약국', exact=True).click()
+    form.get_by_role('button', name='변경 저장').click()
+    edited = other.locator('.sp-spend__list li').filter(has_text='수정한 직접 기록')
+    assert all(text in edited.inner_text() for text in ('12/18', '약국', '24,000'))
+    assert '1,946,000' in other.locator('.sp-spend__three').inner_text()
+    assert form.get_by_label('쓴 곳').input_value() == '새 사용 내역 초안'
+    page.wait_for_function("ChecklistApp.getState().supports.find(sp => sp.id === 'voucher').spends.some(spend => spend.id === 'manual' && spend.amount === 24000)")
     other.locator('#support-modal [data-action=modal-close]').first.click()
     page.bring_to_front()
     page.locator('.ledger-row').filter(has_text='기저귀 구매').click()
@@ -164,12 +186,12 @@ def checks(page):
     page.locator('#ledger-amount').fill('35000')
     page.locator('#ledger-form [type=submit]').click()
     other.wait_for_function("ChecklistApp.getState().ledger.some(entry => entry.supportId === 'voucher' && entry.amount === 35000)")
-    assert '1,945,000원' in voucher.locator('.sp-card-bal').inner_text()
+    assert '1,941,000원' in voucher.locator('.sp-card-bal').inner_text()
     page.locator('.ledger-row').filter(has_text='기저귀 구매').click()
     page.once('dialog', lambda dialog: dialog.accept())
     page.locator('[data-action=ledger-delete]').click()
     other.wait_for_function("!ChecklistApp.getState().ledger.some(entry => entry.supportId === 'voucher')")
-    assert '1,980,000원' in voucher.locator('.sp-card-bal').inner_text()
+    assert '1,976,000원' in voucher.locator('.sp-card-bal').inner_text()
     other.close()
     open_portal(page)
     page.evaluate('ChecklistSync.leaveRoom()')
