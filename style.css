@@ -2601,3 +2601,44 @@ body[data-space="yun"] { padding-bottom: calc(24px + env(safe-area-inset-bottom,
 .sp-filter__btn b, .yun-board__cnt, .yun-it__nm small { color: var(--muted); }
 .sp-stage, .vx-table thead .is-cur { color: var(--peach-ink); }
 .support__step:not(.is-on):not(.is-past) { color: var(--muted); }
+
+/* 정부 지원 */
+#view-supports { max-width: 720px; margin-inline: auto; }
+.sp-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 4px; border-radius: 14px; background: #f0eae5; }
+.sp-nav button { min-height: 44px; padding: 4px 2px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: inherit; font-size: .85rem; font-weight: 650; cursor: pointer; }
+.sp-nav button[aria-current] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px #2e22201a; }
+.sp-panel { margin-top: 14px; }
+.sp-panel .sp-section-title { margin: 16px 0 8px; font-size: 1rem; }
+.sp-stack, .sp-compact, .sp-fold, .sp-empty, .sp-panel .support-benefit-nav {
+  border: 1px solid var(--border); border-radius: 14px; background: var(--card);
+}
+.sp-entry { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; min-height: 50px; padding: 11px 12px; border: 0; background: none; color: var(--text); text-align: left; font: inherit; font-size: .9rem; font-weight: 700; }
+button.sp-entry { cursor: pointer; border-radius: inherit; }
+.sp-entry > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.sp-entry small, .sp-next small, .sp-fold > summary small { display: block; margin-top: 2px; color: var(--muted); font-size: .76rem; font-weight: 500; }
+.sp-entry__end { display: flex; align-items: center; flex: 0 0 auto; gap: 7px; }
+.sp-entry__end label { display: flex; align-items: center; gap: 3px; font-size: .76rem; font-weight: 600; }
+.sp-stack > * + * { border-top: 1px solid var(--border); }
+.sp-stack .sp-fold { border: 0; border-radius: 0; }
+.sp-stack .sp-fold + .sp-fold { border-top: 1px solid var(--border); }
+.sp-fold.local-health { margin: 0; max-width: none; padding: 0 12px; }
+.sp-fold[open] { padding-bottom: 12px; }
+.sp-fold > summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sp-fold > summary::-webkit-details-marker { display: none; }
+.sp-fold > summary::after { content: '›'; color: var(--muted); }
+.sp-fold[open] > summary::after { transform: rotate(90deg); }
+.sp-link { text-decoration: none; }
+.sp-next { padding: 12px 14px; background: var(--mint-soft); border: 1px solid var(--border); border-radius: 14px; }
+.sp-next > span { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; }
+.sp-next strong { display: block; color: var(--mint-ink); font-size: 1.3rem; margin-top: 3px; }
+.sp-empty { margin: 0; padding: 11px 12px; font-size: .85rem; color: var(--muted); }
+.sp-search-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+#support-search { min-width: 0; width: 100%; padding: 8px 11px; border: 1px solid var(--border); border-radius: 12px; color: var(--text); background: var(--card); font: inherit; }
+#add-support-btn { min-height: 44px; background: var(--lav-soft); color: var(--lav-ink); }
+#support-fund-tools .sp-filter { margin-top: 8px; background: transparent; padding: 0; }
+#support-fund-tools .sp-filter__btn { flex: 0 1 auto; padding: 0 9px; border: 1px solid var(--border); border-radius: 18px; background: var(--card); }
+#support-fund-tools .sp-filter__btn.is-active { background: var(--lav-soft); color: var(--lav-ink); box-shadow: none; }
+#support-list .sp-compact { padding: 0; }
+#support-list .sp-compact .sp-card-bal { border: 0; padding: 0; background: none; }
+.sp-panel .support-benefit-row { padding: 11px 12px; }
+#support-leave-quick:not([hidden]) { margin-bottom: 7px; }

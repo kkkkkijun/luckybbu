@@ -972,7 +972,7 @@
 
   /* ---------- state ---------- */
   var state;
-  var ui = { filter: 'all', editMode: false, pendingUndo: null, undoTimer: null, collapsed: {}, noteForm: null, qtyEdit: null, highlightEdit: false, activeCategory: null, highlightsCollapsed: false, itemEdit: null, view: 'checklist', picksEdit: null, picksActive: 'gpt', dateEdit: null, nameEdit: null, search: '', searchOpen: false, stripOpen: false, onboardingDismissed: false, deviceName: '', autoName: '', toastRemote: true, activity: [], supportEdit: null, memoFocus: null, templateCleared: false, bulkOpen: null, doneTab: {}, tagFilter: {}, tagsMigrated: false, subTab: {}, subsMigrated: false, showSubLabel: false, recordTab: 'notes', planTab: 'picks', addSub: {}, addSubPick: {}, memoOpen: null, memoEdit: false, memoDraft: '', commentDraft: '', tableSel: null, noteComments: {}, noteCommentDraft: {}, noteOpen: null, noteDraft: null, pendingDraft: null, detailFrom: null, archiveTab: 'fav', rxOpen: {}, rxDraft: {}, ledgerMonth: '', ledgerForm: null, ledgerType: 'out', budgetEdit: false, settingsFrom: 'mamibag', portalSeeded: false, weekSeeded: false, hospSeeded: false, supportModal: null, supportFilter: 'all', supportsSeeded: false, birthSeeded: false, birthEdit: false, birthFilter: 'all', birthHideCsec: false, birthExpand: {}, birthForm: null, grForm: null, blEdit: null, logDay: '', blTab: 'log', blRange: 'day', blMetric: 'feed', blSelect: false, blSel: {}, blMonth: '', vxSheet: null, vxInfo: null, vxPastOpen: false, spSpendOpen: {}, spSpendTag: '', spSpendMore: {}, spTagEdit: false, spDraft: {}, careSeeded: false, bdTab: 'todo', careExpand: {}, careAdd: null, careDateEdit: false, showRoles: true, yunTab: 'menu', yunDay: '', yunPick: '', yunIngEdit: null, yunItemEdit: null, yunStore: '', yunShopBy: 'menu', yunOpen: {}, yunStoresEdit: false, yunMenuForm: null, yunDraft: null };
+  var ui = { filter: 'all', editMode: false, pendingUndo: null, undoTimer: null, collapsed: {}, noteForm: null, qtyEdit: null, highlightEdit: false, activeCategory: null, highlightsCollapsed: false, itemEdit: null, view: 'checklist', picksEdit: null, picksActive: 'gpt', dateEdit: null, nameEdit: null, search: '', searchOpen: false, stripOpen: false, onboardingDismissed: false, deviceName: '', autoName: '', toastRemote: true, activity: [], supportEdit: null, memoFocus: null, templateCleared: false, bulkOpen: null, doneTab: {}, tagFilter: {}, tagsMigrated: false, subTab: {}, subsMigrated: false, showSubLabel: false, recordTab: 'notes', planTab: 'picks', addSub: {}, addSubPick: {}, memoOpen: null, memoEdit: false, memoDraft: '', commentDraft: '', tableSel: null, noteComments: {}, noteCommentDraft: {}, noteOpen: null, noteDraft: null, pendingDraft: null, detailFrom: null, archiveTab: 'fav', rxOpen: {}, rxDraft: {}, ledgerMonth: '', ledgerForm: null, ledgerType: 'out', budgetEdit: false, settingsFrom: 'mamibag', portalSeeded: false, weekSeeded: false, hospSeeded: false, supportModal: null, supportPanel: 'overview', supportQuery: '', supportFilter: 'all', supportShowAll: false, supportsSeeded: false, birthSeeded: false, birthEdit: false, birthFilter: 'all', birthHideCsec: false, birthExpand: {}, birthForm: null, grForm: null, blEdit: null, logDay: '', blTab: 'log', blRange: 'day', blMetric: 'feed', blSelect: false, blSel: {}, blMonth: '', vxSheet: null, vxInfo: null, vxPastOpen: false, spSpendOpen: {}, spSpendTag: '', spSpendMore: {}, spTagEdit: false, spDraft: {}, careSeeded: false, bdTab: 'todo', careExpand: {}, careAdd: null, careDateEdit: false, showRoles: true, yunTab: 'menu', yunDay: '', yunPick: '', yunIngEdit: null, yunItemEdit: null, yunStore: '', yunShopBy: 'menu', yunOpen: {}, yunStoresEdit: false, yunMenuForm: null, yunDraft: null };
 
   // Active tab (narrow screens): falls back to the first category when the saved one is gone.
   function activeCategoryId() {
@@ -1253,6 +1253,7 @@
     if (yunModalState && view !== 'yun') yunClose(true);
     if (view !== 'yun') { ui.yunIngEdit = null; ui.yunItemEdit = null; ui.yunStoresEdit = false; }
     ui.view = view;
+    if (view === 'supports') { ui.supportPanel = 'overview'; ui.supportFilter = 'all'; ui.supportQuery = ''; ui.supportShowAll = false; }
     if (view === 'notes' || view === 'memos') ui.recordTab = view;
     if (view === 'picks' || view === 'names') ui.planTab = view;
     ui.qtyEdit = null;
@@ -5450,8 +5451,9 @@ datesSorted().forEach(function (d) {
   // 기한: 직접 지정한 날짜 > (출생일/예정일 + n일). 아직 태어나기 전에는 예정일을 출생일로 본다.
   function supportDueDate(sp) {
     if (sp.deadline) return sp.deadline;
-    if (!sp.dueBase || sp.dueDays === null || !state.dueDate) return '';
-    var d = addDays(dateOf(state.dueDate), sp.dueDays);
+    var base = sp.dueBase === 'birth' ? state.birthDate || state.dueDate : state.dueDate;
+    if (!sp.dueBase || sp.dueDays === null || !base) return '';
+    var d = addDays(dateOf(base), sp.dueDays);
     var p = function (n) { return (n < 10 ? '0' : '') + n; };
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   }
@@ -5464,26 +5466,19 @@ datesSorted().forEach(function (d) {
       var left = daysFromToday(iso);
       var cls = sp.status === 'received' || sp.status === 'na' ? '' : (left < 0 ? ' is-over' : left <= 30 ? ' is-soon' : '');
       h += '<b class="support__date' + cls + '">' + escapeHtml(shortDate(iso)) + (sp.status === 'received' || sp.status === 'na' ? '' : (left < 0 ? ' · 지남' : left === 0 ? ' · 오늘까지' : ' · D-' + left)) + '</b>';
-      if (!sp.deadline && sp.dueBase) h += '<small>' + (daysFromToday(state.dueDate) > 0 ? '예정일 기준' : '출생일 기준') + '</small>';
+      if (!sp.deadline && sp.dueBase) h += '<small>' + (sp.dueBase === 'birth' && state.birthDate ? '출생일 기준' : '예정일 기준') + '</small>';
     }
     return h + '</p>';
   }
   function supportCardHtml(sp) {
-    var id = escapeHtml(sp.id), href = safeHref(sp.link);
-    var h = '<li class="support support--' + sp.status + '" data-support-id="' + id + '">';
-    h += '<button type="button" class="support__head" data-action="open-support" data-focus-key="sp-head:' + id + '" aria-haspopup="dialog">';
-    h += '<span class="support__title">' + escapeHtml(sp.title) + '</span><span class="support__more" aria-hidden="true">자세히 ›</span><span class="sp-stat sp-stat--' + sp.status + '">' + SUPPORT_STATUS_LABEL[sp.status] + '</span></button>';
-    if (sp.amount) h += '<p class="support__amount">' + escapeHtml(sp.amount) + '</p>';
-    h += supportCardBalanceHtml(sp);
-    h += supportDueHtml(sp);
-    if (sp.where) h += '<div class="support__where">' + sp.where.split(/\s*,\s*/).filter(Boolean).map(function (w) { return '<span>' + escapeHtml(w) + '</span>'; }).join('') + (href ? '<a class="support__where-link" href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">공식 안내 ↗</a>' : '') + '</div>';
-    else if (href) h += '<div class="support__where"><a class="support__where-link" href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">공식 안내 ↗</a></div>';
-    h += '<div class="support__steps" role="group" aria-label="상태">' + ['todo', 'applied', 'received'].map(function (k) {
-      var idx = ['todo', 'applied', 'received'].indexOf(sp.status), ki = ['todo', 'applied', 'received'].indexOf(k);
-      return '<button type="button" class="support__step' + (sp.status === k ? ' is-on' : (idx > ki ? ' is-past' : '')) + '" data-action="sp-status" data-status="' + k + '" aria-pressed="' + (sp.status === k ? 'true' : 'false') + '">' + SUPPORT_STATUS_LABEL[k] + '</button>';
-    }).join('') + '<button type="button" class="support__step support__step--na' + (sp.status === 'na' ? ' is-on' : '') + '" data-action="sp-status" data-status="na" aria-pressed="' + (sp.status === 'na' ? 'true' : 'false') + '">해당 없음</button></div>';
-    return h + '</li>';
+    var id = escapeHtml(sp.id), tracked = spTracked(sp), due = supportDueDate(sp);
+    var meta = tracked ? '남은 돈 ' + formatWon(spReceived(sp) - spSpent(sp)) :
+      due && (sp.status === 'todo' || sp.status === 'applied') ? '신청 기한 ' + supportDeadlineLabel(due) : sp.amount || SUPPORT_STAGE_LABEL[sp.stage];
+    return '<li class="support sp-compact" data-support-id="' + id + '"><button type="button" class="sp-entry" data-action="open-support" data-focus-key="sp-head:' + id + '" aria-haspopup="dialog">' +
+      '<span>' + escapeHtml(sp.title) + '<small' + (tracked ? ' class="sp-card-bal"' : '') + '>' + escapeHtml(meta) + '</small></span>' +
+      '<span class="sp-entry__end"><span class="sp-stat sp-stat--' + sp.status + '">' + (sp.status === 'todo' ? '신청 전' : SUPPORT_STATUS_LABEL[sp.status]) + '</span><span aria-hidden="true">›</span></span></button></li>';
   }
+
   function supportStepsHtml(sp) {
     return '<div class="support__steps" role="group" aria-label="상태">' + ['todo', 'applied', 'received'].map(function (k) {
       var idx = ['todo', 'applied', 'received'].indexOf(sp.status), ki = ['todo', 'applied', 'received'].indexOf(k);
@@ -5551,7 +5546,7 @@ datesSorted().forEach(function (d) {
       }).join('') +
       '<button type="button" class="sp-tag sp-tag--add" data-action="sp-tag-add">＋ 태그</button>' +
       '<button type="button" class="sp-tag sp-tag--edit" data-action="sp-tag-edit" aria-pressed="' + ui.spTagEdit + '">' + (ui.spTagEdit ? '완료' : '편집') + '</button></div>' +
-      '<button type="submit" class="btn btn--primary sp-spend__add">− 사용 추가</button></form>';
+      '<button type="submit" class="btn btn--primary sp-spend__add">+ 사용 추가</button></form>';
     h += '<label class="sp-useby">⏰ 사용 기한 <input type="date" name="spUseBy" value="' + escapeHtml(sp.useBy || '') + '" aria-label="사용 기한">' + (sp.useBy ? '<span>' + (daysFromToday(sp.useBy) >= 0 ? 'D-' + daysFromToday(sp.useBy) : '지남') + '</span>' : '<span class="mut">있으면 적어 두세요</span>') + '</label>';
     return h + '</section>';
   }
@@ -5570,9 +5565,9 @@ datesSorted().forEach(function (d) {
     var f = document.querySelector('[data-focus-key="sp-text:' + sp.id + '"]'); if (f) f.focus();
   }
   function balanceCardHtml(b) {
-    if (!b.items.length) return '';
+    if (!b.items.length) return '<div class="sp-next"><b>받은 지원금 잔액</b><small>아직 기록된 잔액이 없어요.</small></div>';
     var pct = b.rec > 0 ? Math.max(0, Math.min(100, Math.round(b.left / b.rec * 100))) : 0;
-    return '<button type="button" class="sp-balance" data-action="sp-filter" data-filter="balance"><span class="sp-balance__row"><span>받은 지원금 남은 돈</span><span>' + b.items.length + '개 항목</span></span>' +
+    return '<button type="button" class="sp-balance" data-action="sp-filter" data-filter="balance"><span class="sp-balance__row"><span>받은 지원금 잔액</span><span aria-hidden="true">›</span></span>' +
       '<b class="sp-balance__big' + (b.left < 0 ? ' is-minus' : '') + '">' + formatNumber(b.left) + '원</b><span class="sp-bar"><i style="width:' + pct + '%"></i></span>' +
       '<span class="sp-balance__sub">받은 ' + formatNumber(b.rec) + '원 중 ' + formatNumber(b.spent) + '원 사용</span></button>';
   }
@@ -5587,12 +5582,6 @@ datesSorted().forEach(function (d) {
     if (waiting.length) h += '<li class="sp-bal-wait"><b>받으면 여기에 추가돼요</b><p>' + waiting.map(function (sp) { return escapeHtml(sp.title) + (sp.amountWon ? ' ' + escapeHtml(formatWonShort(sp.amountWon)) : ''); }).join(' · ') + '</p><p class="mut">상태를 ‘받음’으로 바꾸면 자동으로 잔액 관리가 시작돼요. 현금 지원은 팝업에서 ‘사용 내역 기록하기’를 누르면 돼요.</p></li>';
     return h;
   }
-  function supportCardBalanceHtml(sp) {
-    if (!spTracked(sp)) return '';
-    var rec = spReceived(sp), spent = spSpent(sp), left = rec - spent;
-    return '<div class="sp-card-bal"><span class="sp-bar"><i style="width:' + pctLeft(sp) + '%"></i></span><span class="sp-card-bal__row"><span>' + formatNumber(spent) + '원 사용</span><span>남은 돈 <b class="' + (left < 0 ? 'is-minus' : '') + '">' + formatNumber(left) + '원</b></span></span></div>';
-  }
-
   // 팝업: 카드 하나의 자세한 내용(또는 수정 폼)
   function supportModalHtml(sp) {
     var id = escapeHtml(sp.id), href = safeHref(sp.link), editing = ui.supportEdit === sp.id;
@@ -5619,7 +5608,6 @@ datesSorted().forEach(function (d) {
     var modal = $('#support-modal'); if (!modal) return;
     var sp = ui.supportModal ? findSupport(ui.supportModal) : null;
     if (!sp) { ui.supportModal = null; modal.hidden = true; modal.innerHTML = ''; document.body.classList.remove('has-modal'); return; }
-    var box = modal.querySelector('.modal__box');
     modal.innerHTML = '<div class="modal__box" role="dialog" aria-modal="true" aria-labelledby="support-modal-title" data-support-id="' + escapeHtml(sp.id) + '">' + supportModalHtml(sp) + '</div>';
     modal.hidden = false; document.body.classList.add('has-modal');
   }
@@ -5633,7 +5621,9 @@ datesSorted().forEach(function (d) {
     var was = ui.supportModal;
     ui.supportModal = null; ui.spSpendTag = ''; ui.spTagEdit = false; if (ui.supportEdit && ui.supportEdit !== 'new') ui.supportEdit = null;
     renderSupports();
-    var back = was ? document.querySelector('[data-focus-key="sp-head:' + was + '"]') : null; if (back) back.focus();
+    var prefix = ui.supportPanel === 'overview' ? 'sp-due:' : 'sp-head:';
+    var back = was ? document.querySelector('[data-focus-key="' + cssEsc(prefix + was) + '"]') : null;
+    (back && !back.closest('[hidden]') ? back : $('#sp-tab-' + ui.supportPanel)).focus({ preventScroll: true });
   }
   function normalizeSupportTracking(raw) {
     var out = {};
@@ -5656,34 +5646,55 @@ datesSorted().forEach(function (d) {
 
   function renderSupportTracking() {
     var tracking = state.supportTracking;
+    var nextCheckup = null, today = todayStamp();
     ['general', 'dental'].forEach(function (kind) {
       var inputs = document.querySelectorAll('#mapo-checkups [data-support-check^="' + kind + '-"]'), count = 0;
       Array.prototype.forEach.call(inputs, function (input) {
         input.checked = tracking[input.dataset.supportCheck] === true;
         if (input.checked) count++;
+        if (kind !== 'general' || input.checked || nextCheckup || !state.birthDate) return;
+        var end = input.dataset.lastDay ? addDaysIso(state.birthDate, Number(input.dataset.lastDay)) :
+          addDaysIso(addMonthsIso(state.birthDate, Number(input.dataset.lastMonth) + 1), -1);
+        if (end >= today) nextCheckup = input.closest('tr');
       });
-      $('#checkup-count-' + kind).textContent = count + ' / ' + inputs.length + ' 완료';
+      $('#checkup-count-' + kind).textContent = count + ' / ' + inputs.length + '회 완료';
     });
+    var next = $('#support-next-checkup');
+    next.hidden = !nextCheckup;
+    if (nextCheckup) {
+      var timing = nextCheckup.cells[1].textContent;
+      next.innerHTML = '<span>다음 일반검진 <b class="sp-stat sp-stat--received">' + escapeHtml(nextCheckup.cells[0].textContent) + '</b></span><strong>' +
+        escapeHtml(timing.indexOf('생후') === 0 ? timing : '생후 ' + timing) + '</strong>';
+    }
 
+    var month = ui.supportBenefitMonth || currentMonth();
     var start = tracking.leaveStart || '', startInput = $('#support-leave-start');
     if (startInput !== document.activeElement) startInput.value = start;
-    var labels = ['신청', '입금'], rows = '';
+    var labels = ['신청', '입금'], rows = '', quick = '';
     if (start) {
       for (var i = 0; i < 6; i++) {
         var from = addMonthsIso(start, i);
         var through = addDaysIso(addMonthsIso(start, i + 1), -1);
         var cycle = (i + 1) + '개월차';
+        var checks = ['applied', 'paid'].map(function (status, j) {
+          return supportCheck('leave-' + from + '-' + status, cycle + ' ' + labels[j] + ' 확인');
+        });
         rows += '<tr><th scope="row">' + cycle + '</th><td><time>' + from.replace(/-/g, '.') + '</time><time>~ ' +
-          through.replace(/-/g, '.') + '</time></td>' + ['applied', 'paid'].map(function (status, j) {
-          return '<td class="support-check-cell">' + supportCheck('leave-' + from + '-' + status, cycle + ' ' + labels[j] + ' 확인') + '</td>';
-        }).join('') + '</tr>';
+          through.replace(/-/g, '.') + '</time></td><td class="support-check-cell">' + checks[0] +
+          '</td><td class="support-check-cell">' + checks[1] + '</td></tr>';
+        if (month >= from.slice(0, 7) && month <= through.slice(0, 7)) {
+          quick += '<div class="sp-entry"><span>' + cycle + '<small>' + mdText(from) + ' ~ ' + mdText(through) +
+            '</small></span><span class="sp-entry__end"><label>' + checks[0] + ' 신청</label><label>' + checks[1] + ' 입금</label></span></div>';
+        }
       }
     }
+    var quickPanel = $('#support-leave-quick');
+    quickPanel.hidden = !quick;
+    quickPanel.innerHTML = quick;
     $('#support-leave-table').hidden = !start;
     $('#support-leave-rows').innerHTML = rows;
     $('#support-leave-empty').hidden = !!start;
 
-    var month = ui.supportBenefitMonth || currentMonth();
     $('#support-benefit-month').textContent = monthLabel(month);
     var birth = state.birthDate || '';
     var age = birth ? (+month.slice(0, 4) - +birth.slice(0, 4)) * 12 + +month.slice(5, 7) - +birth.slice(5, 7) : -1;
@@ -5701,65 +5712,83 @@ datesSorted().forEach(function (d) {
 
   function saveSupportCheck(input) {
     var key = input.dataset.supportCheck;
+    var scope = input.closest('#support-leave-quick, #support-leave-table, #support-benefit-checks, #mapo-checkups');
     if (input.checked) state.supportTracking[key] = true;
     else delete state.supportTracking[key];
     commit();
-    var current = document.querySelector('[data-support-check="' + key + '"]');
+    var current = scope && scope.querySelector('[data-support-check="' + key + '"]');
     if (current) current.focus({ preventScroll: true });
   }
 
+  function supportDeadlineLabel(iso) {
+    var days = daysFromToday(iso);
+    return days < 0 ? '기한 지남' : days === 0 ? '오늘까지' : 'D-' + days;
+  }
+  function renderSupportOverview() {
+    var upcoming = state.supports.map(function (sp) {
+      return { sp: sp, due: sp.status === 'todo' ? supportDueDate(sp) : '' };
+    }).filter(function (item) {
+      if (!item.due) return false;
+      var days = daysFromToday(item.due);
+      return days >= 0 && days <= 30;
+    }).sort(function (a, b) { return a.due.localeCompare(b.due); });
+    var rows = upcoming.slice(0, 3).map(function (item) {
+      return '<div data-support-id="' + escapeHtml(item.sp.id) + '"><button type="button" class="sp-entry" data-action="open-support" data-focus-key="sp-due:' + escapeHtml(item.sp.id) + '">' +
+        '<span>' + escapeHtml(item.sp.title) + '<small>신청 전</small></span><span class="sp-stat sp-stat--todo">' +
+        supportDeadlineLabel(item.due) + '</span></button></div>';
+    }).join('');
+    if (upcoming.length > 3) rows += '<button type="button" class="sp-entry" data-action="sp-filter" data-filter="todo">신청 전 지원금 모두 보기 <span aria-hidden="true">›</span></button>';
+    $('#supports-overview').innerHTML = balanceCardHtml(balanceSummary()) + '<h3 class="sp-section-title">다가오는 신청 기한</h3>' +
+      (rows ? '<div class="sp-stack">' + rows + '</div>' : '<p class="sp-empty">30일 안에 다가오는 신청 기한이 없어요.</p>');
+  }
+  function renderSupportFunds() {
+    var filter = ui.supportFilter, balance = filter === 'balance';
+    $('#support-fund-tools').hidden = balance;
+    $('#support-balance-tools').hidden = !balance;
+    var adding = ui.supportEdit === 'new', search = $('#support-search');
+    $('#add-support-btn').hidden = adding;
+    search.disabled = adding;
+    if (search.value !== ui.supportQuery) search.value = ui.supportQuery;
+    document.querySelectorAll('#view-supports .sp-filter__btn').forEach(function (button) {
+      var selected = button.dataset.filter === filter;
+      button.classList.toggle('is-active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+      button.disabled = adding;
+    });
+    var html = adding ? '<li class="support support--editing">' + supportFormHtml(null) + '</li>' : '';
+    if (balance) {
+      $('#support-list').innerHTML = html + balanceListHtml(balanceSummary());
+      return;
+    }
+    var query = ui.supportQuery.toLowerCase().replace(/\s+/g, '');
+    var items = state.supports.filter(function (sp) {
+      return (filter === 'all' || sp.status === filter) && sp.title.toLowerCase().replace(/\s+/g, '').indexOf(query) !== -1;
+    });
+    items.sort(function (a, b) {
+      var da = a.status === 'todo' ? supportDueDate(a) : '', db = b.status === 'todo' ? supportDueDate(b) : '';
+      return (a.status === 'na') - (b.status === 'na') ||
+        (da || '9999').localeCompare(db || '9999') ||
+        SUPPORT_STAGES.indexOf(a.stage) - SUPPORT_STAGES.indexOf(b.stage);
+    });
+    var visible = ui.supportShowAll ? items : items.slice(0, 5);
+    $('#support-list').innerHTML = html + (visible.length ? visible.map(supportCardHtml).join('') :
+      (html ? '' : '<li class="sp-empty">' + (query ? '검색 결과가 없어요.' : '이 상태에 해당하는 지원금이 없어요.') + '</li>'));
+    if (items.length > visible.length) $('#support-list').insertAdjacentHTML('beforeend',
+      '<li><button type="button" class="btn btn--small" data-action="sp-show-all">나머지 ' + (items.length - visible.length) + '건 보기</button></li>');
+  }
   function renderSupports() {
-    renderSupportTracking();
+    if (ui.view !== 'supports') return;
+    document.querySelectorAll('[data-sp-panel]').forEach(function (panel) {
+      panel.hidden = panel.dataset.spPanel !== ui.supportPanel;
+    });
+    document.querySelectorAll('.sp-nav [data-panel]').forEach(function (button) {
+      if (button.dataset.panel === ui.supportPanel) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+    });
+    if (ui.supportPanel === 'overview') renderSupportOverview();
+    if (ui.supportPanel === 'funds') renderSupportFunds();
+    if (ui.supportPanel === 'monthly' || ui.supportPanel === 'health') renderSupportTracking();
     renderSupportModal();
-    var list = $('#support-list'); if (!list) return;
-    var stats = $('#supports-stats');
-    var all = state.supports;
-    var counts = { todo: 0, applied: 0, received: 0, na: 0 };
-    var won = 0, soon = 0;
-    all.forEach(function (x) {
-      counts[x.status] = (counts[x.status] || 0) + 1;
-      if (x.status !== 'na' && typeof x.amountWon === 'number') won += x.amountWon;
-      var iso = supportDueDate(x);
-      if (iso && (x.status === 'todo' || x.status === 'applied') && daysFromToday(iso) <= 30) soon++;
-    });
-    var done = counts.applied + counts.received, total = all.length - counts.na;
-    if (stats) {
-      if (!all.length) stats.innerHTML = '';
-      else stats.innerHTML = '<div class="sp-sum"><div><b>' + (won ? '약 ' + escapeHtml(formatWonShort(won)) : '–') + '</b><small>받을 수 있는 금액</small></div><div class="sp-sum__mid"><b>' + done + ' / ' + total + '</b><small>신청·수령</small></div><div><b class="' + (soon ? 'is-soon' : '') + '">' + soon + '건</b><small>기한 30일 안</small></div></div>' +
-        balanceCardHtml(balanceSummary()) +
-        '<div class="sp-filter" role="group" aria-label="상태로 보기">' + [['all', '전체', all.length], ['todo', '할 일', counts.todo], ['applied', '신청함', counts.applied], ['received', '받음', counts.received], ['balance', '남은 돈', '']].map(function (o) {
-          return '<button type="button" class="sp-filter__btn' + (ui.supportFilter === o[0] ? ' is-active' : '') + '" data-action="sp-filter" data-filter="' + o[0] + '" aria-pressed="' + (ui.supportFilter === o[0] ? 'true' : 'false') + '">' + o[1] + '<b>' + o[2] + '</b></button>';
-        }).join('') + '</div>';
-    }
-    var cnt = $('#supports-count'); if (cnt) cnt.textContent = all.length ? all.length + '개' : '';
-    var html = '';
-    if (ui.supportEdit === 'new') html += '<li class="support support--editing">' + supportFormHtml(null) + '</li>';
-    if (!all.length && ui.supportEdit !== 'new') {
-      html += '<li class="datecard-empty">아직 항목이 없습니다. ‘항목 추가’로 첫만남이용권, 부모급여, 산후조리경비 같은 지원을 하나씩 정리해 보세요.</li>';
-    }
-    if (ui.supportFilter === 'balance') { list.innerHTML = html + balanceListHtml(balanceSummary()); var ab = $('#add-support-btn'); if (ab) ab.hidden = ui.supportEdit === 'new'; return; }
-    var byStatus = function (x) { return ui.supportFilter === 'all' || x.status === ui.supportFilter; };
-    SUPPORT_STAGES.forEach(function (st) {
-      var items = all.filter(function (x) { return x.stage === st && byStatus(x); });
-      if (!items.length) return;
-      items.sort(function (a, b) {
-        var da = supportDueDate(a), db = supportDueDate(b);
-        var oa = a.status === 'na' ? 1 : 0, ob = b.status === 'na' ? 1 : 0;
-        if (oa !== ob) return oa - ob;
-        if (da && db && da !== db) return da < db ? -1 : 1;
-        if (!!da !== !!db) return da ? -1 : 1;
-        return all.indexOf(a) - all.indexOf(b);
-      });
-      var stageSoon = items.filter(function (x) { var iso = supportDueDate(x); return iso && (x.status === 'todo' || x.status === 'applied') && daysFromToday(iso) <= 30; }).length;
-      html += '<li class="sp-stage" id="sp-stage-' + st + '"><span class="sp-stage__name">' + SUPPORT_STAGE_LABEL[st] + '</span><span class="sp-stage__meta">' + items.length + '건' + (stageSoon ? ' · 기한 주의 ' + stageSoon : '') + '</span></li>';
-      items.forEach(function (sp) {
-        if (ui.supportEdit === sp.id && ui.supportModal !== sp.id) html += '<li class="support support--editing" data-support-id="' + escapeHtml(sp.id) + '">' + supportFormHtml(sp) + '</li>';
-        else html += supportCardHtml(sp);
-      });
-    });
-    if (all.length && !html.replace(/<li class="support support--editing">[\s\S]*?<\/li>/, '')) html += '<li class="datecard-empty">이 상태에 해당하는 항목이 없습니다.</li>';
-    list.innerHTML = html;
-    var addBtn = $('#add-support-btn'); if (addBtn) addBtn.hidden = ui.supportEdit === 'new';
   }
   function formatWonShort(n) {
     if (n >= 100000000) return (n / 100000000).toFixed(n % 100000000 ? 1 : 0) + '억원';
@@ -9965,7 +9994,29 @@ datesSorted().forEach(function (d) {
         var li = btn.closest('[data-support-id]');
         var sid = li ? li.dataset.supportId : null;
         switch (btn.dataset.action) {
-          case 'sp-filter': ui.supportFilter = btn.dataset.filter; renderSupports(); break;
+          case 'sp-panel':
+            ui.supportPanel = btn.dataset.panel;
+            if (ui.supportPanel === 'funds' && ui.supportFilter === 'balance') ui.supportFilter = 'all';
+            if (ui.supportPanel === 'monthly' && btn.closest('#sp-panel-overview')) ui.supportBenefitMonth = currentMonth();
+            renderSupports();
+            $('#sp-tab-' + ui.supportPanel).focus({ preventScroll: true });
+            break;
+          case 'sp-show-all': {
+            ui.supportShowAll = true;
+            renderSupportFunds();
+            var firstExtra = document.querySelectorAll('#support-list [data-action="open-support"]')[5];
+            if (firstExtra) firstExtra.focus();
+            break;
+          }
+          case 'sp-filter': {
+            var wasFunds = ui.supportPanel === 'funds' && ui.supportFilter !== 'balance';
+            ui.supportPanel = 'funds'; ui.supportFilter = btn.dataset.filter; ui.supportShowAll = false;
+            if (!wasFunds || ui.supportFilter === 'balance') ui.supportQuery = '';
+            renderSupports();
+            var activeFilter = document.querySelector('#sp-panel-funds [data-filter="' + ui.supportFilter + '"]');
+            (activeFilter && !activeFilter.closest('[hidden]') ? activeFilter : $('#sp-tab-funds')).focus({ preventScroll: true });
+            break;
+          }
           case 'open-support': openSupportModal(sid); break;
           case 'modal-close': closeSupportModal(); break;
           case 'sp-status': setSupportStatus(sid, btn.dataset.status); break;
@@ -10019,6 +10070,11 @@ datesSorted().forEach(function (d) {
         }
       });
       supView.addEventListener('input', function (e) {
+        if (e.target.id === 'support-search') {
+          ui.supportQuery = e.target.value; ui.supportShowAll = false;
+          if (!e.isComposing) renderSupportFunds();
+          return;
+        }
         if (e.target.hasAttribute('data-price-input') && !e.isComposing) formatPriceInput(e.target);
         var dfm = e.target.closest('form[data-spend-form]');
         if (dfm) { var dsid = dfm.closest('[data-support-id]').dataset.supportId; ui.spDraft[dsid] = { date: dfm.elements.date.value, text: dfm.elements.text.value, amount: dfm.elements.amount.value }; return; }
