@@ -30,10 +30,12 @@ def checks(page):
       state.babyLog = [{id:'fixture',t:Date.parse('2026-12-20T11:20+09:00'),kind:'pee'}];
       const feeds = ['2026-12-19T08:00','2026-12-19T22:00','2026-12-20T02:00','2026-12-20T07:00','2026-12-20T10:00'];
       feeds.forEach((time,i) => state.babyLog.push({id:'feed-'+i,t:Date.parse(time+'+09:00'),kind:i%2?'breast':'formula'}));
+      state.supportTracking = {leaveStart:'2026-11-01','general-1':true,'parent-2026-12':true};
       state.supports = [
         {id:'voucher',title:'첫만남이용권',stage:'birth',status:'received',amountWon:2000000,
           spends:[{id:'manual',date:'2026-12-19',amount:20000,text:'기존 직접 기록'}]},
-        {id:'pending',title:'신청 중 점검용 바우처',stage:'birth',status:'applied',amountWon:50000}
+        {id:'pending',title:'신청 중 점검용 바우처',stage:'birth',status:'applied',amountWon:50000},
+        {id:'due',title:'신청 전 점검용 지원금',stage:'birth',status:'todo',deadline:'2026-12-27'}
       ];
       state.goal = {title:'점검용 목돈',target:100000,accounts:[{id:'joint',amount:1000},{id:'p1',amount:2000}]};
       ChecklistApp.applyRemote(state);
@@ -107,6 +109,35 @@ def checks(page):
         open_portal(tab)
     other.locator('[data-space=mamibag]').click()
     other.locator('[data-action=mb-open][data-target=supports]').click()
+    assert '1,980,000원' in other.locator('#supports-overview').inner_text()
+    assert 'D-7' in other.locator('#supports-overview').inner_text()
+    assert other.locator('#sp-panel-funds').is_hidden()
+    for width in (320, 390, 1440):
+        other.set_viewport_size({'width': width, 'height': 844})
+        assert other.locator('.sp-nav').evaluate('node => node.scrollWidth <= node.clientWidth')
+    other.set_viewport_size({'width': 390, 'height': 844})
+    other.locator('#sp-panel-overview [data-panel=monthly]').click()
+    assert other.locator('[data-support-check="parent-2026-12"]').is_checked()
+    other.locator('#support-leave-quick [data-support-check="leave-2026-12-01-applied"]').check()
+    other.locator('#support-leave-details summary').click()
+    assert other.locator('#support-leave-table [data-support-check="leave-2026-12-01-applied"]').is_checked()
+    other.locator('[data-benefit-month="-1"]').click()
+    assert '1개월차' in other.locator('#support-leave-quick').inner_text()
+    other.locator('#sp-tab-health').click()
+    assert '4~6개월' in other.locator('#support-next-checkup').inner_text()
+    other.locator('#mapo-checkups summary').first.click()
+    assert other.locator('[data-support-check="general-1"]').is_checked()
+    other.locator('[data-support-check="general-2"]').check()
+    assert '9~12개월' in other.locator('#support-next-checkup').inner_text()
+    other.locator('#sp-tab-overview').click()
+    other.locator('.sp-balance').click()
+    assert '1,980,000원' in other.locator('.sp-bal-list').inner_text()
+    other.get_by_role('button', name='전체 지원금 보기').click()
+    other.get_by_role('button', name='신청함', exact=True).click()
+    assert other.locator('#support-list .support').count() == 1
+    other.get_by_role('button', name='전체', exact=True).click()
+    other.get_by_role('searchbox', name='지원금 이름 검색').fill('첫만남 이용권')
+    assert other.locator('#support-list .support').count() == 1
     voucher = other.locator('.support[data-support-id=voucher]')
     assert '1,980,000원' in voucher.locator('.sp-card-bal').inner_text()
     page.bring_to_front()
@@ -125,6 +156,7 @@ def checks(page):
     linked = other.locator('.sp-spend__list li').filter(has_text='기저귀 구매')
     assert '가계부' in linked.inner_text() and '30,000' in linked.inner_text()
     assert linked.locator('[data-action=sp-spend-del]').count() == 0
+    assert other.get_by_role('button', name='+ 사용 추가', exact=True).is_visible()
     other.locator('#support-modal [data-action=modal-close]').first.click()
     page.bring_to_front()
     page.locator('.ledger-row').filter(has_text='기저귀 구매').click()
