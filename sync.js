@@ -181,7 +181,7 @@
     doc.budgetFrom = s.budgetFrom && Object.keys(s.budgetFrom).length ? monthMap(s.budgetFrom) : null;
     doc.budgetOnly = s.budgetOnly && Object.keys(s.budgetOnly).length ? monthMap(s.budgetOnly) : null;
     doc.ledger = {};
-    (s.ledger || []).forEach(function (e) { var d = { date: e.date, type: e.type, amount: e.amount, cat: e.cat || '', text: e.text || '', who: e.who || '', pay: e.pay || '', t: e.t || 0 }; if (e.src) d.src = e.src; if (e.rec) d.rec = e.rec; if (e.inst) d.inst = e.inst; doc.ledger[e.id] = d; });
+    (s.ledger || []).forEach(function (e) { var d = { date: e.date, type: e.type, amount: e.amount, cat: e.cat || '', text: e.text || '', who: e.who || '', pay: e.pay || '', t: e.t || 0 }; if (e.src) d.src = e.src; if (e.rec) d.rec = e.rec; if (e.inst) d.inst = e.inst; if (e.supportId) d.supportId = e.supportId; doc.ledger[e.id] = d; });
     doc.ledgerRecs = {};
     (s.ledgerRecs || []).forEach(function (r, i) { doc.ledgerRecs[r.id] = { text: r.text || '', amount: r.amount, type: r.type, cat: r.cat || '', pay: r.pay || '', who: r.who || '', freq: r.freq, start: r.start, end: r.end || '', n: r.n || 0, gen: r.gen || 0, order: i }; });
     doc.ledgerInst = {};
@@ -272,7 +272,7 @@
       budget: typeof doc.budget === 'number' ? doc.budget : 0,
       budgetFrom: monthMap(doc.budgetFrom),
       budgetOnly: monthMap(doc.budgetOnly),
-      ledger: Object.keys(doc.ledger || {}).map(function (id) { var e = doc.ledger[id] || {}; return { id: id, date: e.date, type: e.type, amount: e.amount, cat: e.cat, text: e.text || '', who: e.who || '', pay: e.pay || '', t: typeof e.t === 'number' ? e.t : 0, src: e.src || '', rec: e.rec || '', inst: e.inst || '' }; }),
+      ledger: Object.keys(doc.ledger || {}).map(function (id) { var e = doc.ledger[id] || {}; return { id: id, date: e.date, type: e.type, amount: e.amount, cat: e.cat, text: e.text || '', who: e.who || '', pay: e.pay || '', t: typeof e.t === 'number' ? e.t : 0, src: e.src || '', rec: e.rec || '', inst: e.inst || '', supportId: e.supportId || '' }; }),
       ledgerRecs: sortedEntries(doc.ledgerRecs).map(function (r) { return { id: r.id, text: r.text || '', amount: r.amount, type: r.type, cat: r.cat || '', pay: r.pay || '', who: r.who || '', freq: r.freq, start: r.start, end: r.end || '', n: r.n || 0, gen: r.gen || 0 }; }),
       ledgerInst: sortedEntries(doc.ledgerInst).map(function (p) { return { id: p.id, text: p.text || '', total: p.total, months: p.months, cat: p.cat || '', pay: p.pay || '', who: p.who || '', start: p.start, n: p.n || 0, closed: p.closed === true }; }),
       ledgerCats: sortedEntries(doc.ledgerCats).map(function (c) { return { id: c.id, name: c.name, type: c.type, icon: c.icon || '', color: c.color || '', excl: c.excl === true, budget: typeof c.budget === 'number' ? c.budget : 0, bFrom: monthMap(c.bFrom), bOnly: monthMap(c.bOnly) }; }),

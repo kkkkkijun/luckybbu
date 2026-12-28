@@ -103,7 +103,8 @@
         text: typeof e.text === 'string' ? e.text.trim().slice(0, LEDGER_TEXT_MAX) : '',
         who: typeof e.who === 'string' ? e.who.trim().slice(0, 12) : '',
         pay: pay, t: typeof e.t === 'number' ? e.t : 0, src: typeof e.src === 'string' ? e.src.slice(0, 24) : '',
-        rec: typeof e.rec === 'string' ? e.rec.slice(0, 40) : '', inst: typeof e.inst === 'string' ? e.inst.slice(0, 40) : '' });
+        rec: typeof e.rec === 'string' ? e.rec.slice(0, 40) : '', inst: typeof e.inst === 'string' ? e.inst.slice(0, 40) : '',
+        supportId: type === 'out' && typeof e.supportId === 'string' ? e.supportId : '' });
     });
     // 기기·서버가 같은 순서를 갖도록 적은 시각 → id 순으로 둔다
     out.sort(function (a, b) { return (a.t - b.t) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
@@ -3549,7 +3550,8 @@ datesSorted().forEach(function (d) {
   function entryIcon(e) { return lcIcon(catOf(e.cat, e.type) || { color: '#D9DEDB', icon: 'tag' }); }
   function shortWon(n) { return n >= 1000000 ? formatNumber(Math.round(n / 10000)) + '만' : formatNumber(n); }
   function ledgerRowHtml(e) {
-    var meta = [e.cat, e.who, e.pay, e.rec ? '반복' : ''].filter(Boolean).join(' · ');
+    var support = e.supportId ? findSupport(e.supportId) : null;
+    var meta = [e.cat, e.who, e.pay, support ? support.title : '', e.rec ? '반복' : ''].filter(Boolean).join(' · ');
     return '<li><button type="button" class="ledger-row" data-action="ledger-edit" data-id="' + escapeHtml(e.id) + '" data-focus-key="ledger:' + escapeHtml(e.id) + '">' + entryIcon(e) +
       '<span class="ledger-row__body"><span class="ledger-row__text">' + escapeHtml(e.text || e.cat) + '</span>' + (meta ? '<span class="ledger-row__meta">' + escapeHtml(meta) + '</span>' : '') + '</span>' +
       '<span class="ledger-row__amt' + (e.type === 'in' ? ' is-in' : isMove(e) ? ' is-move' : '') + '">' + signedWon(e) + '</span></button></li>';
@@ -4210,9 +4212,26 @@ datesSorted().forEach(function (d) {
         return '<button type="button" class="lf-chip" data-action="' + (ui.lfEdit ? 'lf-del' : 'lf-use') + '" data-id="' + escapeHtml(f.id) + '">' + (ui.lfEdit ? '✕ ' : '') + escapeHtml(f.text || f.cat) + (f.amount ? ' ' + formatNumber(f.amount) : '') + '</button>';
       }).join('') + (ui.lfEdit ? '' : '<button type="button" class="lf-chip lf-chip--add" data-action="lf-save">＋ 지금 입력 저장</button>') + '</div>';
   }
+  function ledgerSupportFieldHtml(tab, selected) {
+    var choices = state.supports.filter(function (sp) { return sp.id === selected || ledgerSupportEligible(sp); });
+    var options = choices.map(function (sp) {
+      return '<option value="' + escapeHtml(sp.id) + '"' + (sp.id === selected ? ' selected' : '') + '>' + escapeHtml(sp.title) + '</option>';
+    }).join('');
+    return '<div class="field" id="ledger-support-field"' + (tab === 'out' ? '' : ' hidden') + '>' +
+      '<label for="ledger-support">사용한 지원금</label><select id="ledger-support" name="supportId" aria-describedby="ledger-support-hint"' +
+      (tab === 'out' ? '' : ' disabled') + '><option value="">선택 안 함</option>' + options + '</select>' +
+      '<small class="mut" id="ledger-support-hint">' + (choices.length ? '선택한 지원금에서 지출 금액만큼 차감돼요.' :
+        '출산·육아 지원에서 ‘받음’으로 표시하거나 받은 금액을 입력하면 선택할 수 있어요.') + '</small></div>';
+  }
+  function toggleLedgerSupportField(tab) {
+    var select = $('#ledger-support');
+    if (!select) return;
+    select.disabled = tab !== 'out';
+    $('#ledger-support-field').hidden = select.disabled;
+  }
   function readLedgerForm(form) {
     var val = function (name) { var c = form.querySelector('input[name="' + name + '"]:checked'); return c ? c.value : ''; };
-    return { tab: val('type') || 'out', text: $('#ledger-text').value, amount: $('#ledger-amount').value, cat: val('cat'), who: val('who'), pay: val('pay'), date: $('#ledger-date').value };
+    return { tab: val('type') || 'out', text: $('#ledger-text').value, amount: $('#ledger-amount').value, cat: val('cat'), who: val('who'), pay: val('pay'), date: $('#ledger-date').value, supportId: form.elements.supportId.value };
   }
   function renderLedgerSheet(force) {
     var sheet = $('#ledger-sheet');
@@ -4252,6 +4271,7 @@ datesSorted().forEach(function (d) {
       '<div class="sheet__two"><fieldset class="chips-field"><legend>결제</legend><div class="choices" id="ledger-pay-chips">' + ledgerPayChipsHtml(pays, pay) + '</div></fieldset>' +
       '<fieldset class="chips-field"><legend>누가</legend><div class="choices" id="ledger-who-chips">' + ledgerChips('who', whos.concat([{ value: '', label: '함께' }]), who) +
         '<button type="button" class="choice-add" data-action="lp-add" data-kind="who" aria-label="사람 추가">＋</button></div></fieldset></div>' +
+      ledgerSupportFieldHtml(tab, d ? d.supportId : e ? e.supportId : '') +
       '<div class="field"><label for="ledger-date">날짜</label><input type="date" id="ledger-date" value="' + date + '" required></div>' +
       (e ? (e.rec ? '<p class="lc-note mut">반복으로 만든 기록이에요. 앞으로의 금액·날짜는 ‘반복·할부’ 탭에서 고쳐요.</p>' : e.inst ? '<p class="lc-note mut">할부로 나눠 만든 기록이에요. ‘반복·할부’ 탭에서 모아 볼 수 있어요.</p>' : '') :
         '<div class="sheet__two lg-plan"><div class="field"><label for="ledger-inst">할부</label><select id="ledger-inst"' + (tab === 'out' ? '' : ' disabled') + '><option value="1">일시불</option>' + [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24].map(function (k) { return '<option value="' + k + '">' + k + '개월</option>'; }).join('') + '</select></div>' +
@@ -4309,6 +4329,14 @@ datesSorted().forEach(function (d) {
     var e = ui.ledgerForm === 'new' ? null : findEntry(ui.ledgerForm);
     var repEl = $('#ledger-rep'), instEl = $('#ledger-inst');
     var repF = !e && repEl ? repEl.value : '', months = !e && instEl && !instEl.disabled ? parseInt(instEl.value, 10) || 1 : 1;
+    var supportId = f.tab === 'out' ? f.supportId : '';
+    var support = supportId ? findSupport(supportId) : null;
+    if (supportId && (!support || (!ledgerSupportEligible(support) && !(e && e.supportId === supportId)))) {
+      showToast('받은 지원금을 다시 선택해 주세요.'); form.elements.supportId.focus(); return;
+    }
+    if (support && (repF || months > 1)) {
+      showToast('지원금 사용은 일시불 지출로 기록해 주세요.'); form.elements.supportId.focus(); return;
+    }
     if (repF || months > 1) {
       f.date = date;
       if (repF) addRecFromForm(f, amount, text, cat, who, pay, repF); else addInstFromForm(f, amount, text, cat, who, pay, months);
@@ -4318,7 +4346,7 @@ datesSorted().forEach(function (d) {
       showToast(repF ? REC_FREQ[repF] + ' 반복으로 등록했어요. 날짜가 되면 자동으로 기록돼요.' : months + '개월 할부로 등록했어요. 매달 ' + formatWon(Math.floor(amount / months)) + '씩 기록돼요.');
       return;
     }
-    var data = { id: e ? e.id : uid(), date: date, type: type, amount: amount, cat: cat, text: text.slice(0, LEDGER_TEXT_MAX), who: who, pay: pay, t: e ? e.t : Date.now(), src: e ? e.src || '' : '', rec: e ? e.rec || '' : '', inst: e ? e.inst || '' : '' };
+    var data = { id: e ? e.id : uid(), date: date, type: type, amount: amount, cat: cat, text: text.slice(0, LEDGER_TEXT_MAX), who: who, pay: pay, t: e ? e.t : Date.now(), src: e ? e.src || '' : '', rec: e ? e.rec || '' : '', inst: e ? e.inst || '' : '', supportId: supportId };
     if (e) Object.keys(data).forEach(function (k) { e[k] = data[k]; });
     else state.ledger.push(data);
     ui.ledgerForm = null;
@@ -4328,7 +4356,7 @@ datesSorted().forEach(function (d) {
     commit();
     var label = (text || cat) + ' ' + formatWon(amount);
     act('ledger', '가계부 ' + (e ? '수정: ' : (type === 'in' ? '수입: ' : '지출: ')) + label);
-    showToast((e ? '수정했어요: ' : '기록했어요: ') + label);
+    showToast((e ? '수정했어요: ' : '기록했어요: ') + label + (support ? ' · ' + support.title + ' 잔액 ' + formatWon(spReceived(support) - spSpent(support)) : ''));
     var back = e ? document.querySelector('[data-focus-key="ledger:' + e.id + '"]') : $('#ledger-fab');
     if (back) back.focus({ preventScroll: true });
   }
@@ -4412,6 +4440,7 @@ datesSorted().forEach(function (d) {
     var tab = f.type === 'in' ? 'in' : (catOf(f.cat, 'out') || {}).excl ? 'move' : 'out';
     var t = form.querySelector('input[name="type"][value="' + tab + '"]'); if (t) t.checked = true;
     $('#ledger-cat-grid').innerHTML = ledgerCatGrid(tab, f.cat);
+    toggleLedgerSupportField(tab);
     if (f.amount) $('#ledger-amount').value = formatNumber(f.amount);
     if (f.text) $('#ledger-text').value = f.text;
     if (f.pay) {
@@ -5468,10 +5497,18 @@ datesSorted().forEach(function (d) {
   function isVoucher(sp) { return /바우처|이용권|교통비|산후조리경비|택시|포인트/.test(sp.title + ' ' + (sp.amount || '')); }
   // 받은 돈: 직접 적은 값 → (바우처·포인트만) 안내 금액 → 0. 현금 지원은 매달 나눠 받으니 안내 금액으로 채우지 않는다
   function spReceived(sp) { return typeof sp.received === 'number' ? sp.received : (isVoucher(sp) && typeof sp.amountWon === 'number' ? sp.amountWon : 0); }
-  function spSpent(sp) { return (sp.spends || []).reduce(function (s, e) { return s + (e.amount || 0); }, 0); }
+  function ledgerSupportEligible(sp) {
+    return sp.status !== 'na' && spReceived(sp) > 0 && (sp.status === 'received' || typeof sp.received === 'number');
+  }
+  function spLedgerUses(sp) {
+    return state.ledger.filter(function (e) { return e.type === 'out' && e.supportId === sp.id; });
+  }
+  function spSpent(sp) {
+    return (sp.spends || []).concat(spLedgerUses(sp)).reduce(function (sum, e) { return sum + e.amount; }, 0);
+  }
   function spTracked(sp) {
     if (sp.status === 'na') return false;
-    if ((sp.spends || []).length || typeof sp.received === 'number') return true;
+    if ((sp.spends || []).length || typeof sp.received === 'number' || spLedgerUses(sp).length) return true;
     return sp.status === 'received' && isVoucher(sp) && spReceived(sp) > 0;
   }
   function balanceSummary() {
@@ -5493,11 +5530,14 @@ datesSorted().forEach(function (d) {
       '<div><small>쓴 돈</small><b>' + formatNumber(spent) + '</b></div><div class="' + (left < 0 ? 'is-minus' : 'is-left') + '"><small>남은 돈</small><b>' + formatNumber(left) + '</b></div></div>';
     h += '<div class="sp-bar"><i style="width:' + pctLeft(sp) + '%"></i></div>';
     if (!rec) h += '<p class="sp-spend__hint">받은 돈 칸에 지금까지 실제로 받은 금액을 적어 주세요.</p>';
-    var list = sp.spends || [], more = ui.spSpendMore[sp.id], shown = more ? list : list.slice(0, 4);
+    var list = (sp.spends || []).concat(spLedgerUses(sp)).sort(function (a, b) { return b.date.localeCompare(a.date); });
+    var more = ui.spSpendMore[sp.id], shown = more ? list : list.slice(0, 4);
     if (list.length) {
       h += '<ul class="sp-spend__list">' + shown.map(function (e) {
-        return '<li><span class="sp-spend__d">' + mdText(e.date) + '</span><span class="sp-spend__t">' + (e.tag ? '<em>' + escapeHtml(e.tag) + '</em>' : '') + escapeHtml(e.text || '') + (e.who ? '<small>' + escapeHtml(e.who) + '</small>' : '') + '</span><span class="sp-spend__m">−' + formatNumber(e.amount) + '</span>' +
-          '<button type="button" class="sp-spend__x" data-action="sp-spend-del" data-sid="' + escapeHtml(e.id) + '" aria-label="이 사용 내역 지우기">×</button></li>';
+        var ledgerUse = e.supportId === sp.id;
+        var tag = ledgerUse ? '가계부' : e.tag;
+        return '<li><span class="sp-spend__d">' + mdText(e.date) + '</span><span class="sp-spend__t">' + (tag ? '<em>' + escapeHtml(tag) + '</em>' : '') + escapeHtml(e.text || (ledgerUse ? e.cat : '')) + (e.who ? '<small>' + escapeHtml(e.who) + '</small>' : '') + '</span><span class="sp-spend__m">−' + formatNumber(e.amount) + '</span>' +
+          (ledgerUse ? '' : '<button type="button" class="sp-spend__x" data-action="sp-spend-del" data-sid="' + escapeHtml(e.id) + '" aria-label="이 사용 내역 지우기">×</button>') + '</li>';
       }).join('') + (list.length > 4 && !more ? '<li class="sp-spend__more"><button type="button" data-action="sp-spend-more">이전 ' + (list.length - 4) + '건 더 보기 ▾</button></li>' : '') + '</ul>';
     } else h += '<p class="sp-spend__empty">아직 쓴 기록이 없어요. 아래에 쓴 곳과 금액을 적어 주세요.</p>';
     var tags = spendTags(), dr = ui.spDraft[sp.id] || {};
@@ -5540,7 +5580,7 @@ datesSorted().forEach(function (d) {
     var rows = b.items.slice().sort(function (x, y) { return (spReceived(y) - spSpent(y)) - (spReceived(x) - spSpent(x)); });
     var h = '<li class="sp-bal-list">' + (rows.length ? rows.map(function (sp) {
       var left = spReceived(sp) - spSpent(sp);
-      return '<button type="button" class="sp-bal-row" data-action="open-support" data-support-id="' + escapeHtml(sp.id) + '"><span><b>' + escapeHtml(sp.title) + '</b><small>' + (sp.useBy ? '기한 ' + escapeHtml(sp.useBy.replace(/-/g, '.')) : (sp.spends || []).length + '건 사용') + '</small></span>' +
+      return '<button type="button" class="sp-bal-row" data-action="open-support" data-support-id="' + escapeHtml(sp.id) + '"><span><b>' + escapeHtml(sp.title) + '</b><small>' + (sp.useBy ? '기한 ' + escapeHtml(sp.useBy.replace(/-/g, '.')) : ((sp.spends || []).length + spLedgerUses(sp).length) + '건 사용') + '</small></span>' +
         '<span class="sp-bal-row__r"><b class="' + (left < 0 ? 'is-minus' : '') + '">' + formatNumber(left) + '원</b><small>' + escapeHtml(formatWonShort(spReceived(sp))) + ' 중</small></span></button>';
     }).join('') : '<p class="sp-spend__empty">아직 받은 지원금이 없어요.</p>') + '</li>';
     var waiting = state.supports.filter(function (sp) { return !spTracked(sp) && sp.status !== 'na' && isVoucher(sp) && spReceived(sp) > 0; });
@@ -9454,6 +9494,7 @@ datesSorted().forEach(function (d) {
         if (e.target.id === 'ledger-inst' && e.target.value !== '1') { var re2 = $('#ledger-rep'); if (re2) re2.value = ''; return; }
         if (e.target.name !== 'type' || !e.target.closest('#ledger-form')) return;
         ui.ledgerType = e.target.value;
+        toggleLedgerSupportField(ui.ledgerType);
         var ie2 = $('#ledger-inst'); if (ie2) { ie2.disabled = ui.ledgerType !== 'out'; if (ie2.disabled) ie2.value = '1'; }
         var grid = $('#ledger-cat-grid');
         if (grid) grid.innerHTML = ledgerCatGrid(ui.ledgerType, '');

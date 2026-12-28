@@ -30,6 +30,11 @@ def checks(page):
       state.babyLog = [{id:'fixture',t:Date.parse('2026-12-20T11:20+09:00'),kind:'pee'}];
       const feeds = ['2026-12-19T08:00','2026-12-19T22:00','2026-12-20T02:00','2026-12-20T07:00','2026-12-20T10:00'];
       feeds.forEach((time,i) => state.babyLog.push({id:'feed-'+i,t:Date.parse(time+'+09:00'),kind:i%2?'breast':'formula'}));
+      state.supports = [
+        {id:'voucher',title:'첫만남이용권',stage:'birth',status:'received',amountWon:2000000,
+          spends:[{id:'manual',date:'2026-12-19',amount:20000,text:'기존 직접 기록'}]},
+        {id:'pending',title:'신청 중 점검용 바우처',stage:'birth',status:'applied',amountWon:50000}
+      ];
       state.goal = {title:'점검용 목돈',target:100000,accounts:[{id:'joint',amount:1000},{id:'p1',amount:2000}]};
       ChecklistApp.applyRemote(state);
     }""")
@@ -97,7 +102,44 @@ def checks(page):
     other.locator('.goal-form__save').click()
     page.wait_for_function("ChecklistApp.getState().goal.accounts[1].amount===2500")
     assert page.evaluate('ChecklistApp.getState().goal.accounts[0].amount') == 1500
+    # Linked expenses stay in the ledger and change the balance on a second device.
+    for tab in (page, other):
+        open_portal(tab)
+    other.locator('[data-space=mamibag]').click()
+    other.locator('[data-action=mb-open][data-target=supports]').click()
+    voucher = other.locator('.support[data-support-id=voucher]')
+    assert '1,980,000원' in voucher.locator('.sp-card-bal').inner_text()
+    page.bring_to_front()
+    page.locator('[data-space=ledger]').click()
+    page.locator('#ledger-fab').click()
+    select = page.get_by_label('사용한 지원금')
+    assert select.locator('option').all_text_contents() == ['선택 안 함', '첫만남이용권']
+    select.select_option('voucher')
+    page.locator('#ledger-amount').fill('30000')
+    page.locator('#ledger-text').fill('기저귀 구매')
+    page.locator('#ledger-form [type=submit]').click()
+    other.wait_for_function("ChecklistApp.getState().ledger.some(entry => entry.supportId === 'voucher')")
+    assert '1,950,000원' in voucher.locator('.sp-card-bal').inner_text()
+    other.bring_to_front()
+    voucher.locator('[data-action=open-support]').click()
+    linked = other.locator('.sp-spend__list li').filter(has_text='기저귀 구매')
+    assert '가계부' in linked.inner_text() and '30,000' in linked.inner_text()
+    assert linked.locator('[data-action=sp-spend-del]').count() == 0
+    other.locator('#support-modal [data-action=modal-close]').first.click()
+    page.bring_to_front()
+    page.locator('.ledger-row').filter(has_text='기저귀 구매').click()
+    assert select.input_value() == 'voucher'
+    page.locator('#ledger-amount').fill('35000')
+    page.locator('#ledger-form [type=submit]').click()
+    other.wait_for_function("ChecklistApp.getState().ledger.some(entry => entry.supportId === 'voucher' && entry.amount === 35000)")
+    assert '1,945,000원' in voucher.locator('.sp-card-bal').inner_text()
+    page.locator('.ledger-row').filter(has_text='기저귀 구매').click()
+    page.once('dialog', lambda dialog: dialog.accept())
+    page.locator('[data-action=ledger-delete]').click()
+    other.wait_for_function("!ChecklistApp.getState().ledger.some(entry => entry.supportId === 'voucher')")
+    assert '1,980,000원' in voucher.locator('.sp-card-bal').inner_text()
     other.close()
+    open_portal(page)
     page.evaluate('ChecklistSync.leaveRoom()')
 
     page.evaluate("""() => {

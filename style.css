@@ -1976,7 +1976,7 @@ a.care-link { display: inline-flex; align-items: center; text-decoration: none; 
 .rec-form { display: grid; gap: 8px; }
 .rec-form__g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .rec-form label { display: grid; gap: 3px; font-size: 0.76rem; color: var(--muted); }
-.rec-form input, .rec-form select, .cb-form input, .cb-add-form input, .cb-add-form select, .lg-plan select { min-height: 42px; border: 1px solid var(--border); border-radius: 10px; padding: 0 8px; font: inherit; font-size: 0.92rem; background: #fff; color: var(--text); min-width: 0; width: 100%; }
+.rec-form input, .rec-form select, .cb-form input, .cb-add-form input, .cb-add-form select, .lg-plan select, #ledger-support { min-height: 42px; border: 1px solid var(--border); border-radius: 10px; padding: 0 8px; font: inherit; font-size: 0.92rem; background: #fff; color: var(--text); min-width: 0; width: 100%; }
 .lg-plan select:disabled { opacity: 0.45; }
 .cb-form { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .cb-form input { flex: 1 1 110px; width: auto; }
