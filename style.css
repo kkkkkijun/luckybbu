@@ -2642,3 +2642,11 @@ button.sp-entry { cursor: pointer; border-radius: inherit; }
 #support-list .sp-compact .sp-card-bal { border: 0; padding: 0; background: none; }
 .sp-panel .support-benefit-row { padding: 11px 12px; }
 #support-leave-quick:not([hidden]) { margin-bottom: 7px; }
+
+.sp-spend__tools { display: inline-flex; align-items: center; gap: 1px; flex: none; }
+.sp-spend__edit { min-width: 40px; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--lav-ink); font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; }
+.sp-spend__edit:hover { text-decoration: underline; }
+.sp-spend__tools .sp-spend__x { height: 44px; }
+.sp-spend__t { overflow-wrap: anywhere; }
+.sp-spend__actions { display: flex; gap: 6px; }
+.sp-spend__actions button:first-child { flex: 1; }
