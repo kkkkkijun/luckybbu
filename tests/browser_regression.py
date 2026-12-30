@@ -38,7 +38,7 @@ def checks(page):
       state.supportTracking = {leaveStart:'2026-11-01','general-1':true,'parent-2026-12':true};
       state.supports = [
         {id:'voucher',title:'첫만남이용권',stage:'birth',status:'received',amountWon:2000000,
-          spends:[{id:'manual',date:'2026-12-19',amount:20000,text:'기존 직접 기록'}]},
+          spends:[{id:'manual',date:'2026-12-19',amount:20000,text:'기존 직접 기록',tag:'이전 태그'}]},
         {id:'pending',title:'신청 중 점검용 바우처',stage:'birth',status:'applied',amountWon:50000},
         {id:'due',title:'신청 전 점검용 지원금',stage:'birth',status:'todo',deadline:'2026-12-27'}
       ];
@@ -212,6 +212,13 @@ def checks(page):
     manual = other.locator('.sp-spend__list li').filter(has_text='기존 직접 기록')
     form = other.locator('[data-spend-form]')
     form.get_by_label('쓴 곳').fill('새 사용 내역 초안')
+    assert other.locator('.sp-tags, [data-action^=sp-tag]').count() == 0
+    assert '이전 태그' not in manual.inner_text()
+    form.get_by_role('button', name='계산기로 금액 계산').click()
+    for key in ('3', '0', '0', '+', '2', '0', '0'):
+        other.locator('.calc__panel').press(key)
+    other.get_by_role('button', name='500원 넣기', exact=True).click()
+    assert form.get_by_label('금액', exact=True).input_value() == '500'
     manual.get_by_role('button', name='이 사용 내역 수정').click()
     assert form.get_by_label('쓴 곳').input_value() == '기존 직접 기록'
     assert form.get_by_label('쓴 날').input_value() == '2026-12-19'
@@ -219,15 +226,19 @@ def checks(page):
     form.get_by_label('금액', exact=True).fill('99999')
     form.get_by_role('button', name='취소', exact=True).click()
     assert form.get_by_label('쓴 곳').input_value() == '새 사용 내역 초안'
+    assert form.get_by_label('금액', exact=True).input_value() == '500'
     assert '20,000' in manual.inner_text()
     manual.get_by_role('button', name='이 사용 내역 수정').click()
     form.get_by_label('쓴 곳').fill('수정한 직접 기록')
     form.get_by_label('쓴 날').fill('2026-12-18')
-    form.get_by_label('금액', exact=True).fill('24000')
-    form.get_by_role('button', name='약국', exact=True).click()
+    form.get_by_role('button', name='계산기로 금액 계산').click()
+    for key in ('+', '4', '0', '0', '0'):
+        other.locator('.calc__panel').press(key)
+    other.get_by_role('button', name='24,000원 넣기', exact=True).click()
+    assert form.get_by_label('금액', exact=True).input_value() == '24,000'
     form.get_by_role('button', name='변경 저장').click()
     edited = other.locator('.sp-spend__list li').filter(has_text='수정한 직접 기록')
-    assert all(text in edited.inner_text() for text in ('12/18', '약국', '24,000'))
+    assert all(text in edited.inner_text() for text in ('12/18', '24,000'))
     assert '1,946,000' in other.locator('.sp-spend__three').inner_text()
     assert form.get_by_label('쓴 곳').input_value() == '새 사용 내역 초안'
     page.wait_for_function("ChecklistApp.getState().supports.find(sp => sp.id === 'voucher').spends.some(spend => spend.id === 'manual' && spend.amount === 24000)")
