@@ -187,7 +187,7 @@
     doc.ledgerInst = {};
     (s.ledgerInst || []).forEach(function (p, i) { doc.ledgerInst[p.id] = { text: p.text || '', total: p.total, months: p.months, cat: p.cat || '', pay: p.pay || '', who: p.who || '', start: p.start, n: p.n || 0, closed: !!p.closed, order: i }; });
     doc.ledgerCats = {};
-    (s.ledgerCats || []).forEach(function (c, i) { var d = { name: c.name, type: c.type, icon: c.icon || '', color: c.color || '', excl: !!c.excl, budget: c.budget || 0, order: i }; if (c.bFrom && Object.keys(c.bFrom).length) d.bFrom = monthMap(c.bFrom); if (c.bOnly && Object.keys(c.bOnly).length) d.bOnly = monthMap(c.bOnly); doc.ledgerCats[c.id] = d; });
+    (s.ledgerCats || []).forEach(function (c, i) { var d = { name: c.name, type: c.type, icon: c.icon || '', color: c.color || '', excl: !!c.excl, budget: c.budget || 0, order: i }; if (c.bFrom && Object.keys(c.bFrom).length) d.bFrom = monthMap(c.bFrom, true); if (c.bOnly && Object.keys(c.bOnly).length) d.bOnly = monthMap(c.bOnly); doc.ledgerCats[c.id] = d; });
     doc.ledgerFavs = {};
     (s.ledgerFavs || []).forEach(function (f, i) { doc.ledgerFavs[f.id] = { text: f.text || '', amount: f.amount || 0, type: f.type || 'out', cat: f.cat || '', pay: f.pay || '', order: i }; });
     doc.ledgerPays = (s.ledgerPays && s.ledgerPays.length) ? s.ledgerPays.slice() : null;
@@ -275,7 +275,7 @@
       ledger: Object.keys(doc.ledger || {}).map(function (id) { var e = doc.ledger[id] || {}; return { id: id, date: e.date, type: e.type, amount: e.amount, cat: e.cat, text: e.text || '', who: e.who || '', pay: e.pay || '', t: typeof e.t === 'number' ? e.t : 0, src: e.src || '', rec: e.rec || '', inst: e.inst || '', supportId: e.supportId || '' }; }),
       ledgerRecs: sortedEntries(doc.ledgerRecs).map(function (r) { return { id: r.id, text: r.text || '', amount: r.amount, type: r.type, cat: r.cat || '', pay: r.pay || '', who: r.who || '', freq: r.freq, start: r.start, end: r.end || '', n: r.n || 0, gen: r.gen || 0 }; }),
       ledgerInst: sortedEntries(doc.ledgerInst).map(function (p) { return { id: p.id, text: p.text || '', total: p.total, months: p.months, cat: p.cat || '', pay: p.pay || '', who: p.who || '', start: p.start, n: p.n || 0, closed: p.closed === true }; }),
-      ledgerCats: sortedEntries(doc.ledgerCats).map(function (c) { return { id: c.id, name: c.name, type: c.type, icon: c.icon || '', color: c.color || '', excl: c.excl === true, budget: typeof c.budget === 'number' ? c.budget : 0, bFrom: monthMap(c.bFrom), bOnly: monthMap(c.bOnly) }; }),
+      ledgerCats: sortedEntries(doc.ledgerCats).map(function (c) { return { id: c.id, name: c.name, type: c.type, icon: c.icon || '', color: c.color || '', excl: c.excl === true, budget: typeof c.budget === 'number' ? c.budget : 0, bFrom: monthMap(c.bFrom, true), bOnly: monthMap(c.bOnly) }; }),
       ledgerFavs: sortedEntries(doc.ledgerFavs).map(function (f) { return { id: f.id, text: f.text || '', amount: typeof f.amount === 'number' ? f.amount : 0, type: f.type || 'out', cat: f.cat || '', pay: f.pay || '' }; }),
       ledgerPays: asArr(doc.ledgerPays).filter(function (t) { return typeof t === 'string'; }),
       ledgerWho: asArr(doc.ledgerWho).filter(function (t) { return typeof t === 'string'; }),
@@ -290,10 +290,13 @@
   }
 
   // 달별 예산 { 'YYYY-MM': 원 } (0 = 그달 예산 없음). 키 순서를 정렬해 두어 비교가 흔들리지 않게 한다
-  function monthMap(m) {
+  function monthMap(m, keepZeroBudget) {
     var out = {};
     if (!m || typeof m !== 'object') return out;
-    Object.keys(m).filter(function (k) { return /^\d{4}-\d{2}$/.test(k) && typeof m[k] === 'number' && isFinite(m[k]) && m[k] >= 0; }).sort().forEach(function (k) { out[k] = m[k]; });
+    Object.keys(m).filter(function (k) {
+      var value = m[k];
+      return /^\d{4}-\d{2}$/.test(k) && ((keepZeroBudget && value === 'zero') || (typeof value === 'number' && isFinite(value) && value >= 0));
+    }).sort().forEach(function (k) { out[k] = m[k]; });
     return out;
   }
   function isEmptyDoc(doc) {
