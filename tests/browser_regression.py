@@ -26,7 +26,12 @@ def checks(page):
     page.evaluate("""() => {
       const state = ChecklistApp.getState();
       state.birthDate = '2026-11-01';
-      state.ledger = [{id:'fixture',date:'2026-12-20',amount:1000,cat:'식비',type:'out',text:'점검용 식비'}];
+      state.ledger = [
+        {id:'fixture',date:'2026-12-20',amount:1000,cat:'식비',type:'out',text:'점검용 식비'},
+        {id:'income-1',date:'2026-12-20',amount:8000,cat:'식비',type:'in',text:'점검용 식비 수입'},
+        {id:'income-2',date:'2026-12-19',amount:12000,cat:'식비',type:'in',text:'추가 식비 수입'},
+        {id:'income-3',date:'2026-12-18',amount:50000,cat:'용돈',type:'in',text:'점검용 용돈'}
+      ];
       state.babyLog = [{id:'fixture',t:Date.parse('2026-12-20T11:20+09:00'),kind:'pee'}];
       const feeds = ['2026-12-19T08:00','2026-12-19T22:00','2026-12-20T02:00','2026-12-20T07:00','2026-12-20T10:00'];
       feeds.forEach((time,i) => state.babyLog.push({id:'feed-'+i,t:Date.parse(time+'+09:00'),kind:i%2?'breast':'formula'}));
@@ -81,9 +86,25 @@ def checks(page):
 
     page.locator('[data-space=ledger]').click()
     page.locator('[data-action=ledger-tab][data-tab=list]').click()
-    page.locator('.ledger-stack button[data-cat=식비]').click()
+    page.locator('.ledger-stack button[data-kind=out][data-cat=식비]').click()
     assert '1건 · 1,000원' in page.locator('#ledger-list-title').inner_text()
     assert page.locator('.ledger-row').count() == 1
+    assert '70,000원' in page.locator('#ledger-income-title').inner_text()
+    page.locator('.ledger-stack button[data-kind=in][data-cat=식비]').click()
+    assert '식비 수입 내역' in page.locator('#ledger-list-title').inner_text()
+    assert '2건 · 20,000원' in page.locator('#ledger-list-title').inner_text()
+    assert page.locator('.ledger-row').count() == 2
+    assert page.locator('.ledger-row__amt.is-in').count() == 2
+    assert page.locator('.ledger-stack button[data-kind=out][data-cat=식비]').get_attribute('aria-pressed') == 'false'
+    page.get_by_role('button', name='전체 내역', exact=True).click()
+    income_row = page.locator('.ledger-legend__detail[data-kind=in][data-cat=식비]')
+    assert income_row.evaluate('el => el === document.activeElement')
+    assert page.locator('.ledger-row').count() == 4
+    page.locator('.ledger-legend__detail[data-kind=in][data-cat=용돈]').click()
+    assert '1건 · 50,000원' in page.locator('#ledger-list-title').inner_text()
+    page.locator('#ledger-search').fill('점검용 식비')
+    assert '지출 1,000원 · 수입 8,000원' in page.locator('#lg-results h3').inner_text()
+    page.locator('#ledger-search').fill('')
     open_portal(page)
 
     room = page.evaluate('ChecklistSync.createRoom()')
@@ -209,13 +230,13 @@ def checks(page):
     page.locator('#view-portal .portal__settings').click()
     page.locator('#reset-btn').click()
     page.wait_for_function('window.auditShareCancelled === true')
-    assert page.evaluate('ChecklistApp.getState().ledger.length') == 1
+    assert page.evaluate('ChecklistApp.getState().ledger.length') == 4
 
     # The successful path keeps a verified local recovery copy.
     page.evaluate("""Object.defineProperty(navigator, 'share', {value: () => Promise.resolve()})""")
     page.locator('#reset-btn').click()
     page.wait_for_function('ChecklistApp.getState().ledger.length === 0')
-    assert page.evaluate("""JSON.parse(localStorage.getItem('birth-bag-checklist:before-reset')).ledger[0].amount""") == 1000
+    assert page.evaluate("""JSON.parse(localStorage.getItem('birth-bag-checklist:before-reset')).ledger.find(entry => entry.id === 'fixture').amount""") == 1000
 
 
 def offline(browser):
