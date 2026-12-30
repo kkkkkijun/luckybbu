@@ -42,6 +42,7 @@ def checks(page):
         {id:'pending',title:'신청 중 점검용 바우처',stage:'birth',status:'applied',amountWon:50000},
         {id:'due',title:'신청 전 점검용 지원금',stage:'birth',status:'todo',deadline:'2026-12-27'}
       ];
+      state.budgetFrom = {'2026-11': 90000};
       state.goal = {title:'점검용 목돈',target:100000,accounts:[{id:'joint',amount:1000},{id:'p1',amount:2000}]};
       ChecklistApp.applyRemote(state);
     }""")
@@ -105,6 +106,35 @@ def checks(page):
     page.locator('#ledger-search').fill('점검용 식비')
     assert '지출 1,000원 · 수입 8,000원' in page.locator('#lg-results h3').inner_text()
     page.locator('#ledger-search').fill('')
+    assert '예산 90,000원' in page.locator('.ledger-sum').inner_text()
+    page.get_by_role('button', name='식비 12월 예산 정하기', exact=True).click()
+    page.locator('#cb-in').fill('0')
+    page.locator('.cb-inline [type=submit]').click()
+    assert '예산 0원 · 1,000원 넘었어요' in page.locator('.ledger-sum').inner_text()
+    page.get_by_role('button', name='식비 12월 예산 고치기', exact=True).click()
+    assert page.locator('#cb-in').input_value() == '0'
+    page.locator('.cb-inline [data-action=cb-cancel]').click()
+    page.get_by_text('지출이 없는 분류에 예산 추가', exact=True).click()
+    page.locator('.cb-add-form select').select_option(label='간식비')
+    page.locator('.cb-add-form input[name=amount]').fill('8000')
+    page.locator('.cb-add-form [type=submit]').click()
+    assert '예산 8,000원' in page.locator('.ledger-sum').inner_text()
+    page.get_by_role('button', name='식비 12월 예산 고치기', exact=True).click()
+    page.locator('#cb-in').fill('12000')
+    page.locator('.cb-inline [type=submit]').click()
+    assert '예산 20,000원' in page.locator('.ledger-sum').inner_text()
+    page.get_by_role('button', name='식비 12월 예산 고치기', exact=True).click()
+    page.locator('#cb-in').fill('0')
+    page.locator('.cb-inline [type=submit]').click()
+    page.locator('[data-action=ledger-tab][data-tab=report]').click()
+    assert '예산 8,000원' in page.locator('.rp-head__budget').inner_text()
+    page.locator('[data-action=ledger-tab][data-tab=list]').click()
+    page.get_by_role('button', name='다음 달').click()
+    assert '예산 8,000원' in page.locator('.ledger-sum').inner_text()
+    page.get_by_role('button', name='이번 달').click()
+    page.get_by_role('button', name='이전 달').click()
+    assert '예산 90,000원' in page.locator('.ledger-sum').inner_text()
+    page.get_by_role('button', name='이번 달').click()
     open_portal(page)
 
     room = page.evaluate('ChecklistSync.createRoom()')
@@ -112,6 +142,7 @@ def checks(page):
     other.clock.install(time='2026-12-20T07:00:00Z')
     other.goto(URL + '?sync=mock&room=' + room)
     other.wait_for_function("ChecklistSync.getState().status==='online'")
+    other.wait_for_function("ChecklistApp.getState().ledgerCats.some(cat => cat.name === '식비' && cat.bFrom['2026-12'] === 'zero')")
     for tab in [page, other]:
         open_portal(tab)
         tab.locator('.goal__add').click()

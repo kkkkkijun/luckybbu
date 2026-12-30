@@ -122,7 +122,7 @@
       out.push({ id: id, name: name, type: type, icon: LC_ICONS[c.icon] ? c.icon : 'tag',
         color: typeof c.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(c.color) ? c.color : '#BDBDBD', excl: type === 'out' && c.excl === true,
         budget: typeof c.budget === 'number' && c.budget > 0 && isFinite(c.budget) ? Math.min(Math.round(c.budget), PRICE_MAX) : 0,
-        bFrom: foldOnly(typeof c.budget === 'number' && c.budget > 0 && isFinite(c.budget) ? Math.min(Math.round(c.budget), PRICE_MAX) : 0, c.bFrom, c.bOnly), bOnly: {} });
+        bFrom: foldOnly(typeof c.budget === 'number' && c.budget > 0 && isFinite(c.budget) ? Math.min(Math.round(c.budget), PRICE_MAX) : 0, c.bFrom, c.bOnly, true), bOnly: {} });
     });
     return out.slice(0, 80);
   }
@@ -3620,8 +3620,11 @@ datesSorted().forEach(function (d) {
     html += '<section class="ledger-sum" aria-labelledby="ledger-sum-title">' +
       '<h3 class="ledger-sum__label" id="ledger-sum-title">' + mo + '월 지출</h3>' +
       '<p class="ledger-sum__num">' + formatNumber(out) + '원</p>';
-    var bv = monthBudget(m);
-    if (ui.budgetEdit) {
+    var categoryTotal = categoryBudgetTotal(m);
+    var bv = categoryTotal === null ? monthBudget(m) : categoryTotal;
+    var budgetAction = categoryTotal === null ? '<button type="button" class="link-btn" data-action="ledger-budget-edit">예산 수정</button>' :
+      '<button type="button" class="link-btn" data-action="ledger-category-budgets">분류별 예산 수정</button>';
+    if (ui.budgetEdit && categoryTotal === null) {
       html += '<form class="ledger-budget-form" data-action="ledger-budget"><label for="ledger-budget-input">' + mo + '월 예산</label>' +
         calcWrap('<input type="text" id="ledger-budget-input" inputmode="numeric" autocomplete="off" data-price-input value="' + (bv ? formatNumber(bv) : '') + '" placeholder="예: 2,000,000">') +
         '<button type="submit" class="btn btn--primary btn--small">저장</button>' +
@@ -3634,7 +3637,10 @@ datesSorted().forEach(function (d) {
       html += '<div class="ledger-bar" role="progressbar" aria-label="예산 사용" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.min(100, pct) + '"><span style="width:' + Math.min(100, pct) + '%"' + (left < 0 ? ' class="is-over"' : '') + '></span></div>' +
         '<p class="ledger-sum__budget">예산 ' + formatNumber(bv) + '원 중 ' + pct + '% · ' + (left >= 0 ? '남은 예산 <strong>' + formatNumber(left) + '원</strong>' : '<strong>' + formatNumber(-left) + '원</strong> 넘었어요') +
         (left > 0 && daysLeft > 0 ? ' · 남은 ' + daysLeft + '일 하루 <strong>' + formatNumber(Math.floor(left / daysLeft)) + '원</strong>' : '') +
-        ' <button type="button" class="link-btn" data-action="ledger-budget-edit">예산 수정</button></p>';
+        ' ' + budgetAction + '</p>';
+    } else if (categoryTotal === 0) {
+      html += '<p class="ledger-sum__budget">예산 0원 · ' + (out ? '<strong>' + formatWon(out) + '</strong> 넘었어요' : '남은 예산 0원') +
+        ' ' + budgetAction + '</p>';
     } else {
       html += '<p class="ledger-sum__budget"><button type="button" class="link-btn" data-action="ledger-budget-edit">' + mo + '월 예산 정하기</button></p>';
     }
@@ -3704,28 +3710,37 @@ datesSorted().forEach(function (d) {
           (found.length ? ledgerListHtml(found.slice(0, 300)) + (found.length > 300 ? '<p class="ledger-empty">앞의 300건만 보여요. 검색어를 더 자세히 적어 보세요.</p>' : '') : '<p class="ledger-empty">찾는 기록이 없어요.</p>') + '</section>';
       } else {
         // 분류별 지출: 분류마다 '쓴 돈 / 그달 예산'과 연필(그 줄에서 바로 예산 고치기). 쓴 비율 60%↑ 주황, 90%↑ 빨강, 그 아래 초록
-        var bud = Object.create(null); catsOf('out').forEach(function (c) { if (!c.excl) { var bv = catBudget(c, m); if (bv > 0) bud[c.name] = bv; } });
+        var bud = Object.create(null);
+        var budgetCats = catsOf('out').filter(function (c) { return !c.excl; });
+        budgetCats.forEach(function (c) { var value = catBudget(c, m); if (value !== null) bud[c.name] = value; });
         var shown = Object.keys(byCat);
-        Object.keys(bud).forEach(function (n) { if (shown.indexOf(n) === -1) shown.push(n); }); // 예산만 있고 아직 안 쓴 분류도 보이게
-        if (shown.length) {
+        Object.keys(bud).forEach(function (n) { if (shown.indexOf(n) === -1) shown.push(n); });
+        var unused = budgetCats.filter(function (c) { return shown.indexOf(c.name) === -1; });
+        if (shown.length || unused.length) {
           var cats = shown.sort(function (a, b) { return (byCat[b] || 0) - (byCat[a] || 0) || (bud[b] || 0) - (bud[a] || 0); });
-          html += '<section class="ledger-card" aria-labelledby="ledger-cat-title"><h3 class="ledger-card__title" id="ledger-cat-title">분류별 지출</h3>' +
+          html += '<section class="ledger-card" aria-labelledby="ledger-cat-title"><h3 class="ledger-card__title" id="ledger-cat-title" tabindex="-1">분류별 지출</h3>' +
             ledgerCategoryStack('out', '지출', cats, byCat, out, selectedExpense) +
             '<ul class="ledger-legend ledger-legend--budget">' + cats.map(function (c) {
-              var cat = catOf(c, 'out'), used = byCat[c] || 0, bv = bud[c] || 0, nm = escapeHtml(c);
+              var cat = catOf(c, 'out'), used = byCat[c] || 0, bv = bud[c], hasBudget = bv !== undefined, nm = escapeHtml(c);
               var dot = '<span class="ledger-legend__dot" style="background:' + ledgerCategoryColor(c, 'out') + '"></span>';
               if (cat && ui.cbEdit === cat.id) {
                 return '<li class="is-editing">' + dot + '<span class="ledger-legend__name">' + nm + '</span><form class="cb-form cb-inline" data-cb-form="' + escapeHtml(cat.id) + '">' +
-                  '<label class="visually-hidden" for="cb-in">' + nm + ' ' + mo + '월 예산</label>' + calcWrap('<input type="text" id="cb-in" name="amount" inputmode="numeric" data-price-input value="' + (bv ? formatNumber(bv) : '') + '" placeholder="예산 없음" autocomplete="off">') +
+                  '<label class="visually-hidden" for="cb-in">' + nm + ' ' + mo + '월 예산</label>' + calcWrap('<input type="text" id="cb-in" name="amount" inputmode="numeric" data-price-input value="' + (hasBudget ? formatNumber(bv) : '') + '" placeholder="빈칸은 예산 없음" autocomplete="off">') +
                   '<button type="submit" class="btn btn--primary btn--small">저장</button><button type="button" class="btn btn--small" data-action="cb-cancel">취소</button></form></li>';
               }
-              var r = bv ? used / bv : 0, tone = !bv ? '' : r >= 0.9 ? ' is-red' : r >= 0.6 ? ' is-orange' : ' is-green';
-              var label = c + ' ' + formatNumber(used) + '원' + (bv ? ', ' + mo + '월 예산 ' + formatNumber(bv) + '원 중 ' + Math.round(r * 100) + '%' : '');
+              var r = bv ? used / bv : 0, tone = !hasBudget ? '' : bv === 0 && used > 0 || r >= 0.9 ? ' is-red' : r >= 0.6 ? ' is-orange' : ' is-green';
+              var label = c + ' ' + formatNumber(used) + '원' + (bv ? ', ' + mo + '월 예산 ' + formatNumber(bv) + '원 중 ' + Math.round(r * 100) + '%' : hasBudget ? ', ' + mo + '월 예산 0원' : '');
               return '<li><button type="button" class="ledger-legend__detail" data-action="ledger-cat-detail" data-kind="out" data-cat="' + nm +
                 '" aria-controls="ledger-list-title" aria-pressed="' + (selectedExpense === c) + '">' + dot + '<span class="ledger-legend__name">' + nm + '</span>' +
-                '<strong class="ledger-legend__amt' + tone + '" aria-label="' + escapeHtml(label) + '">' + formatNumber(used) + (bv ? '<span class="ledger-legend__bud"> / ' + formatNumber(bv) + '</span>' : '') + '</strong></button>' +
-                (cat ? '<button type="button" class="ledger-legend__pen" data-action="cb-edit" data-id="' + escapeHtml(cat.id) + '" aria-label="' + nm + ' ' + mo + '월 예산 ' + (bv ? '고치기' : '정하기') + '">' + svgIcon('pen', 15) + '</button>' : '<span class="ledger-legend__pen" aria-hidden="true"></span>') + '</li>';
-            }).join('') + '</ul></section>';
+                '<strong class="ledger-legend__amt' + tone + '" aria-label="' + escapeHtml(label) + '">' + formatNumber(used) + (hasBudget ? '<span class="ledger-legend__bud"> / ' + formatNumber(bv) + '</span>' : '') + '</strong></button>' +
+                (cat ? '<button type="button" class="ledger-legend__pen" data-action="cb-edit" data-id="' + escapeHtml(cat.id) + '" aria-label="' + nm + ' ' + mo + '월 예산 ' + (hasBudget ? '고치기' : '정하기') + '">' + svgIcon('pen', 15) + '</button>' : '<span class="ledger-legend__pen" aria-hidden="true"></span>') + '</li>';
+            }).join('') + '</ul>' +
+            (unused.length ? '<details><summary>지출이 없는 분류에 예산 추가</summary><form class="cb-add-form">' +
+              '<select name="cat" aria-label="지출 분류">' + unused.map(function (c) {
+                return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.name) + '</option>';
+              }).join('') + '</select>' +
+              calcWrap('<input type="text" name="amount" aria-label="분류 예산" inputmode="numeric" data-price-input autocomplete="off" placeholder="예산 (원)">') +
+              '<button type="submit" class="btn btn--primary btn--small">저장</button></form></details>' : '') + '</section>';
         }
         var income = list.filter(function (e) { return e.type === 'in'; });
         var inTotal = 0, incomeByCat = Object.create(null);
@@ -3961,7 +3976,13 @@ datesSorted().forEach(function (d) {
       '<p class="rp-head__lbl">지출</p><p class="rp-head__num">' + formatNumber(cur.out) + '원</p>' +
       (prev.out ? '<p class="rp-head__cmp ' + (d > 0 ? 'is-up' : 'is-down') + '">' + cmpLabel + ' ' + wonDiff(d) + (pct ? ' (' + pct + '% ' + (d > 0 ? '늘었어요' : '줄었어요') + ')' : '') + '</p>' : '<p class="rp-head__cmp">' + pmo + '월 기록이 없어 비교하지 않아요</p>') +
       '<div class="rp-head__row"><div><span>수입</span><b>' + formatNumber(cur.inn) + '원</b></div><div><span>수입 − 지출</span><b>' + wonDiff(cur.inn - cur.out) + '</b></div>' + (cur.moved ? '<div><span>저축·이체</span><b>' + formatNumber(cur.moved) + '원</b></div>' : '') + '</div>' +
-      (function () { var bv = monthBudget(m); return bv ? '<p class="rp-head__budget">예산 ' + formatNumber(bv) + '원 중 ' + Math.round(cur.out / bv * 100) + '% ' + (cur.out > bv ? '· ' + formatNumber(cur.out - bv) + '원 넘었어요' : '썼어요') + '</p>' : ''; })() + '</section>';
+      (function () {
+        var bv = monthBudget(m);
+        if (bv === null) return '';
+        var usage = bv > 0 ? ' 중 ' + Math.round(cur.out / bv * 100) + '% ' : ' · ';
+        return '<p class="rp-head__budget">예산 ' + formatWon(bv) + usage +
+          (cur.out > bv ? (bv ? '· ' : '') + formatWon(cur.out - bv) + ' 넘었어요' : (bv ? '썼어요' : '남은 예산 0원')) + '</p>';
+      })() + '</section>';
     // 한 줄 요약
     var tips = [], cats = Object.keys(cur.byCat).concat(Object.keys(prev.byCat)).filter(function (c, i, arr) { return arr.indexOf(c) === i; });
     var diffs = cats.map(function (c) { return { c: c, d: (cur.byCat[c] || 0) - (prev.byCat[c] || 0) }; });
@@ -4417,11 +4438,14 @@ datesSorted().forEach(function (d) {
      적지 않은 달은 그 전에 가장 최근에 적은 달의 금액을 이어서 쓰고, 그것도 없으면 예전 방식의 기본 금액(budget)을 쓴다.
      어느 달을 고쳐도 다른 달에 적어 둔 금액은 그대로다. 한 달 예산(budgetFrom)과 분류별 예산(bFrom)이 같은 규칙.
      (잠깐 있었던 '이 달만'(budgetOnly · bOnly)은 읽을 때 같은 결과가 나오도록 달별 금액으로 옮긴다) */
-  function normalizeMonthMap(m) {
+  // 분류 예산의 기존 숫자 0은 해제를 뜻한다. 새로 지정한 0원은 'zero'로 저장한다.
+  function normalizeMonthMap(m, keepZeroBudget) {
     var out = {};
     if (!m || typeof m !== 'object' || Array.isArray(m)) return out;
-    Object.keys(m).filter(function (k) { return /^\d{4}-\d{2}$/.test(k) && typeof m[k] === 'number' && isFinite(m[k]) && m[k] >= 0; })
-      .sort().slice(-240).forEach(function (k) { out[k] = Math.min(Math.round(m[k]), PRICE_MAX); });
+    Object.keys(m).filter(function (k) {
+      var value = m[k];
+      return /^\d{4}-\d{2}$/.test(k) && ((keepZeroBudget && value === 'zero') || (typeof value === 'number' && isFinite(value) && value >= 0));
+    }).sort().slice(-240).forEach(function (k) { out[k] = m[k] === 'zero' ? 'zero' : Math.min(Math.round(m[k]), PRICE_MAX); });
     return out;
   }
   function planned(base, from, m) {
@@ -4431,18 +4455,33 @@ datesSorted().forEach(function (d) {
   }
   function nextMonthOf(m) { var y = +m.slice(0, 4), mo = +m.slice(5, 7) + 1; if (mo > 12) { mo = 1; y++; } return y + '-' + (mo < 10 ? '0' : '') + mo; }
   // '이 달만' 값을 달별 금액으로: 그달은 그 금액, 다음 달(따로 적은 게 없으면)은 원래 이어지던 금액
-  function foldOnly(base, from, only) {
-    var f = normalizeMonthMap(from), o = normalizeMonthMap(only);
+  function foldOnly(base, from, only, keepZeroBudget) {
+    var f = normalizeMonthMap(from, keepZeroBudget), o = normalizeMonthMap(only);
     Object.keys(o).sort().forEach(function (m) {
       var n = nextMonthOf(m), restore = planned(base, f, n);
       f[m] = o[m];
       if (!Object.prototype.hasOwnProperty.call(f, n) && !Object.prototype.hasOwnProperty.call(o, n)) f[n] = restore;
     });
-    return normalizeMonthMap(f);
+    return normalizeMonthMap(f, keepZeroBudget);
   }
-  function monthBudget(m) { return planned(state.budget, state.budgetFrom, m); }
-  function catBudget(c, m) { return planned(c.budget, c.bFrom, m); }
-  function setMonthBudget(obj, key, m, v) { var f = obj[key] = normalizeMonthMap(obj[key]); f[m] = v; }
+  function categoryBudgetTotal(m) {
+    var total = null;
+    catsOf('out').forEach(function (c) {
+      if (c.excl) return;
+      var value = catBudget(c, m);
+      if (value !== null) total = (total || 0) + value;
+    });
+    return total;
+  }
+  function monthBudget(m) {
+    var total = categoryBudgetTotal(m);
+    return total === null ? planned(state.budget, state.budgetFrom, m) || null : total;
+  }
+  function catBudget(c, m) {
+    var value = planned(c.budget, c.bFrom, m);
+    return value === 'zero' ? 0 : value || null;
+  }
+  function setMonthBudget(obj, key, m, v) { var f = obj[key] = normalizeMonthMap(obj[key], key === 'bFrom'); f[m] = v; }
   function bMonth(m) { return parseInt(m.slice(5, 7), 10) + '월'; }
   function saveBudget(clear) {
     var input = $('#ledger-budget-input'), m = ledgerMonth();
@@ -4458,11 +4497,13 @@ datesSorted().forEach(function (d) {
   }
   function saveCatBudget(fm, clear) {
     var m = ledgerMonth(), cid = fm.dataset.cbForm || (fm.elements.cat && fm.elements.cat.value);
-    var cb = ownCats().filter(function (x) { return x.id === cid; })[0]; if (!cb) return;
-    if (!clear && !String(fm.elements.amount.value).trim()) clear = true; // 비우고 저장 = 예산 없음
-    var pb = clear ? { ok: true, value: 0 } : parsePrice(fm.elements.amount.value);
-    if (!clear && (!pb.ok || !pb.value)) { showToast('예산을 숫자로 적어 주세요.'); fm.elements.amount.focus(); return; }
-    setMonthBudget(cb, 'bFrom', m, pb.value || 0);
+    var cat = ledgerCats().find(function (x) { return x.id === cid && x.type === 'out' && !x.excl; });
+    if (!cat) return;
+    var pb = clear ? { ok: true, value: null } : parsePrice(fm.elements.amount.value);
+    if (!pb.ok || (pb.value === null && fm.classList.contains('cb-add-form'))) { showToast('예산을 숫자로 적어 주세요.'); fm.elements.amount.focus(); return; }
+    var cb = ownCats().find(function (x) { return x.id === cid; });
+    clear = pb.value === null;
+    setMonthBudget(cb, 'bFrom', m, clear ? 0 : pb.value === 0 ? 'zero' : pb.value);
     ui.cbEdit = null; commit();
     var msg = '‘' + cb.name + '’ ' + bMonth(m) + (clear ? ' 예산을 없앴어요.' : ' 예산 ' + formatWon(pb.value));
     act('ledger', '분류 예산: ' + msg);
@@ -9499,6 +9540,10 @@ datesSorted().forEach(function (d) {
             if (de && window.confirm('‘' + (de.text || de.cat) + ' ' + formatWon(de.amount) + '’ 기록을 지울까요?')) deleteLedgerEntry(de.id);
             break;
           }
+          case 'ledger-category-budgets':
+            ui.ledgerTab = 'list'; ui.ledgerQuery = ''; ui.ledgerCatDetail = null; renderLedger();
+            $('#ledger-cat-title').focus();
+            break;
           case 'ledger-budget-edit': ui.budgetEdit = true; renderLedger(); var bi = $('#ledger-budget-input'); if (bi) bi.focus(); break;
           case 'ledger-budget-cancel': ui.budgetEdit = false; renderLedger(); break;
           case 'ledger-budget-clear': saveBudget(true); break;
